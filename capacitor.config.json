@@ -1,0 +1,6 @@
+{
+  "appId": "com.kabulmarket.app",
+  "appName": "Kabul Market",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
