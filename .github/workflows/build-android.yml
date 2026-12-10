@@ -11,26 +11,77 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
       - name: Install dependencies
         run: npm install
+
       - name: Generate Android project
         run: npx cap add android
+
       - name: Sync web app
         run: npx cap sync android
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - name: Upload APK
+
+      - name: Prepare signing key
+        env:
+          KABUL_KEYSTORE_BASE64: ${{ secrets.KABUL_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KABUL_KEYSTORE_BASE64" | base64 --decode > android/app/kabul-market-release.jks
+          test -s android/app/kabul-market-release.jks
+
+      - name: Configure release signing
+        env:
+          KABUL_KEYSTORE_PASSWORD: ${{ secrets.KABUL_KEYSTORE_PASSWORD }}
+          KABUL_KEY_PASSWORD: ${{ secrets.KABUL_KEY_PASSWORD }}
+          KABUL_KEY_ALIAS: ${{ secrets.KABUL_KEY_ALIAS }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("kabul-market-release.jks")
+                      storePassword System.getenv("KABUL_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KABUL_KEY_ALIAS")
+                      keyPassword System.getenv("KABUL_KEY_PASSWORD")
+                  }
+              }
+
+          """
+          if "signingConfigs {" not in s:
+              s, n = re.subn(r'(?m)^buildTypes\\s*\\{', signing + '    buildTypes {', s, count=1)
+              if n != 1:
+                  raise SystemExit("Could not locate buildTypes in app/build.gradle")
+          pattern = r'(buildTypes\\s*\\{\\s*release\\s*\\{)'
+          s, n = re.subn(pattern, r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
+          if n != 1:
+              raise SystemExit("Could not locate release build type")
+          p.write_text(s)
+          PY
+
+      - name: Build signed release APK
+        env:
+          KABUL_KEYSTORE_PASSWORD: ${{ secrets.KABUL_KEYSTORE_PASSWORD }}
+          KABUL_KEY_PASSWORD: ${{ secrets.KABUL_KEY_PASSWORD }}
+          KABUL_KEY_ALIAS: ${{ secrets.KABUL_KEY_ALIAS }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: kabul-market-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: kabul-market-signed-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
