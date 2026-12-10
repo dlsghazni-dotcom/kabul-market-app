@@ -62,11 +62,11 @@ jobs:
 
           """
           if "signingConfigs {" not in s:
-              s, n = re.subn(r'(?m)^buildTypes\\s*\\{', signing + '    buildTypes {', s, count=1)
+              s, n = re.subn(r'(?m)^buildTypes\s*\{', signing + '    buildTypes {', s, count=1)
               if n != 1:
                   raise SystemExit("Could not locate buildTypes in app/build.gradle")
-          pattern = r'(buildTypes\\s*\\{\\s*release\\s*\\{)'
-          s, n = re.subn(pattern, r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
+          pattern = r'(buildTypes\s*\{\s*release\s*\{)'
+          s, n = re.subn(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
           if n != 1:
               raise SystemExit("Could not locate release build type")
           p.write_text(s)
