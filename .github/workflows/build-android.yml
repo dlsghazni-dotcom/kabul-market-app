@@ -47,10 +47,12 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          signing = """
+          marker = "android {"
+          if marker not in s:
+              raise SystemExit("Could not locate android block in app/build.gradle")
+          signing = '''
               signingConfigs {
                   release {
                       storeFile file("kabul-market-release.jks")
@@ -59,16 +61,14 @@ jobs:
                       keyPassword System.getenv("KABUL_KEY_PASSWORD")
                   }
               }
-
-          """
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          '''
           if "signingConfigs {" not in s:
-              s, n = re.subn(r'(?m)^buildTypes\s*\{', signing + '    buildTypes {', s, count=1)
-              if n != 1:
-                  raise SystemExit("Could not locate buildTypes in app/build.gradle")
-          pattern = r'(buildTypes\s*\{\s*release\s*\{)'
-          s, n = re.subn(pattern, r'\1\n            signingConfig signingConfigs.release', s, count=1)
-          if n != 1:
-              raise SystemExit("Could not locate release build type")
+              s = s.replace(marker, marker + signing, 1)
           p.write_text(s)
           PY
 
