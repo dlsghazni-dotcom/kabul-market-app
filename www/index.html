@@ -619,7 +619,7 @@ function initCategories(){
  $('categories').innerHTML=CATEGORIES.map(([icon,name])=>`<button class="cat" onclick="chooseCategory('${esc(name)}')"><b>${icon}</b>${esc(name)}</button>`).join('');
  $('adCategory').innerHTML='<option value="">انتخاب دسته‌بندی</option>'+CATEGORIES.map(x=>`<option>${esc(x[1])}</option>`).join('');
 }
-function chooseCategory(name){activeCategory=name;$('adsHeading').textContent=name;showView('home');renderAds();}
+function chooseCategory(name){activeCategory=name;$('adsHeading').textContent='آگهی‌های '+name;renderAds();$('adsHeading').scrollIntoView({behavior:'smooth',block:'start'});}
 function clearCategory(){activeCategory='';$('adsHeading').textContent='آخرین آگهی‌ها';$('searchInput').value='';renderAds();}
 async function loadAds(){
  const {data,error}=await db.from('ads').select('*').eq('status','active').order('created_at',{ascending:false}).limit(100);
