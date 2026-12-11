@@ -384,6 +384,12 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
 .promo-strip.dynamic-promos .market-promo-copy b{font-size:14px}.promo-strip.dynamic-promos .market-promo-copy span{font-size:11px}
 @media(min-width:650px){.promo-strip.dynamic-promos .market-promo{flex-basis:48%;min-height:170px}.promo-strip.dynamic-promos .market-promo img{height:170px}}
 
+
+.app-download-card{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0 20px;padding:15px;border:1px solid #dce8df;border-radius:17px;background:linear-gradient(115deg,#edf7ef,#fff 68%,#fff8e8);box-shadow:0 7px 20px #163b260b}
+.app-download-icon{width:48px;height:48px;flex:0 0 48px;border-radius:15px;display:grid;place-items:center;background:#dcefe1;font-size:25px}
+.app-download-copy{flex:1;min-width:145px;display:grid;gap:4px}.app-download-copy b{font-size:13px;color:#17452f}.app-download-copy span{font-size:10px;color:#718078}
+.app-download-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:linear-gradient(135deg,#1d6549,#103b2d);font-size:11px;padding:11px 14px;white-space:nowrap}
+@media(max-width:390px){.app-download-btn{width:100%}}
 </style>
 </head>
 <body>
@@ -410,6 +416,14 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <div class="promo-banner promo-two"><b>موتر دلخواهت همین‌جاست</b><span>خرید و فروش آسان</span><i>🚘</i></div>
   <div class="promo-banner promo-three"><b>کسب‌وکار خود را معرفی کن</b><span>دیده‌شدن بیشتر</span><i>🛍️</i></div>
  </div>
+ <section class="app-download-card" aria-label="دانلود اپلیکیشن کابل مارکت">
+  <div class="app-download-icon">📲</div>
+  <div class="app-download-copy">
+   <b>کابل مارکت را روی گوشی خود نصب کن</b>
+   <span>نسخه رسمی اندروید · دانلود رایگان</span>
+  </div>
+  <a class="btn app-download-btn" href="https://drive.google.com/uc?export=download&id=13OCGY80tnou4g_HxrvaokpdybozwGVFU" target="_blank" rel="noopener noreferrer">⬇ دانلود اپلیکیشن</a>
+ </section>
  <div class="quick-trust"><div><b>⚡</b><span>سریع و آسان</span></div><div><b>📍</b><span>مخصوص کابل</span></div><div><b>🤝</b><span>ارتباط مستقیم</span></div></div>
  <div class="section-head"><h3>دسته‌بندی‌ها</h3><span class="muted">انتخاب کنید</span></div>
  <div class="categories" id="categories"></div>
