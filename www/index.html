@@ -431,6 +431,15 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
  <div id="adsGrid" class="ads"><div class="empty">در حال دریافت آگهی‌ها...</div></div>
 </section>
 
+<section id="categoryPage" class="view">
+ <div class="section-head" style="margin-top:4px">
+  <button class="btn light" onclick="showView('home')">← بازگشت</button>
+  <h3 id="categoryPageTitle">دسته‌بندی</h3>
+  <span class="muted">آگهی‌های کابل</span>
+ </div>
+ <div id="categoryAdsGrid" class="ads"></div>
+</section>
+
 <section id="videos" class="view">
  <div class="video-topbar"><span>دنبال‌کردنی‌ها</span><span class="selected">برای شما</span></div>
  <div id="videoFeed" class="video-feed"><div class="video-empty">در حال دریافت ویدئوهای کابل...</div></div>
@@ -619,7 +628,14 @@ function initCategories(){
  $('categories').innerHTML=CATEGORIES.map(([icon,name])=>`<button class="cat" onclick="chooseCategory('${esc(name)}')"><b>${icon}</b>${esc(name)}</button>`).join('');
  $('adCategory').innerHTML='<option value="">انتخاب دسته‌بندی</option>'+CATEGORIES.map(x=>`<option>${esc(x[1])}</option>`).join('');
 }
-function chooseCategory(name){activeCategory=name;$('adsHeading').textContent='آگهی‌های '+name;renderAds();$('adsHeading').scrollIntoView({behavior:'smooth',block:'start'});}
+function chooseCategory(name){
+ activeCategory=name;
+ $('categoryPageTitle').textContent=name;
+ const rows=allAds.filter(a=>a.category===name);
+ rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ $('categoryAdsGrid').innerHTML=rows.length?rows.map(adCard).join(''):'<div class="empty">در این دسته‌بندی هنوز آگهی‌ای ثبت نشده است.</div>';
+ showView('categoryPage');
+}
 function clearCategory(){activeCategory='';$('adsHeading').textContent='آخرین آگهی‌ها';$('searchInput').value='';renderAds();}
 async function loadAds(){
  const {data,error}=await db.from('ads').select('*').eq('status','active').order('created_at',{ascending:false}).limit(100);
