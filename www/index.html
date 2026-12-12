@@ -430,7 +430,7 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <button class="btn" style="background:#f1d58f;color:#183d54;white-space:nowrap" onclick="showView('businessDirectory');loadBusinessPlaces()">مشاهده مکان‌ها</button>
  </div>
  <div class="business-promo" style="background:linear-gradient(120deg,#153b32,#b07825);color:#fff;border-radius:18px;padding:17px;margin:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px">
-  <div><b style="font-size:16px">💱 بازار مالی کابل</b><div style="font-size:12px;opacity:.9;margin-top:5px">نرخ عمومی ارز و نرخ خریدوفروش صرافی‌های کابل</div></div>
+  <div><b style="font-size:16px">💱 بازار مالی کابل</b><div style="font-size:12px;opacity:.9;margin-top:5px">نرخ روز ارزهای خارجی و رمزارزها</div></div>
   <button class="btn" style="background:#f1d58f;color:#183d54;white-space:nowrap" onclick="showView('forexMarket')">مشاهده نرخ‌ها</button>
  </div>
  <div class="section-head"><h3>دسته‌بندی‌ها</h3><span class="muted">انتخاب کنید</span></div>
@@ -549,7 +549,7 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <div class="section-head" style="margin-top:0"><h3>₿ ارزهای دیجیتال</h3><button class="btn light" onclick="loadForexMarket()">تازه‌سازی</button></div>
   <div id="forexCryptoRates"><div class="empty">در حال دریافت نرخ‌ها...</div></div>
  </div>
- <div class="muted" style="font-size:11px;text-align:center">نرخ‌ها فقط پس از ثبت و انتشار توسط مدیر نمایش داده می‌شوند. منبع و زمان آخرین به‌روزرسانی کنار هر نرخ درج می‌شود.</div>
+ <div class="muted" style="font-size:11px;text-align:center">نرخ‌ها پس از بررسی و انتشار مدیر نمایش داده می‌شوند. منبع و زمان آخرین به‌روزرسانی کنار هر نرخ درج می‌شود.</div>
 </section>
 
 <section id="admin" class="view">
@@ -589,24 +589,13 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>بررسی رستورانت‌ها و هوتل‌ها</h3><button class="btn light" onclick="loadAdminBusinessPlaces()">تازه‌سازی</button></div><div id="adminBusinessPlaces"><div class="empty">در حال دریافت درخواست‌ها...</div></div></div>
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>مدیریت نرخ‌های بازار مالی کابل</h3><button class="btn light" onclick="loadAdminMarketRates()">تازه‌سازی</button></div>
   <p class="muted">نرخ‌های امروز را وارد کن و با یک دکمه همه موارد واردشده را منتشر کن. خانه‌های خالی نرخ قبلی را تغییر نمی‌دهند.</p>
-  <form class="form-card" onsubmit="saveMarketRates(event)">
-   <label>منبع نرخ‌ها *</label><input id="marketRatesSource" required maxlength="180" placeholder="مثلاً سرای شهزاده، منبع رسمی یا صرافی مشخص">
-   <div class="section-head"><h4>ارزهای خارجی — به افغانی</h4></div>
-   <label>دالر آمریکا (USD) — افغانی<input id="marketRate_USD" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>یورو (EUR) — افغانی<input id="marketRate_EUR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>پوند انگلیس (GBP) — افغانی<input id="marketRate_GBP" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>کلدار پاکستان (PKR) — افغانی<input id="marketRate_PKR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>تومان ایران (IRR) — افغانی<input id="marketRate_IRR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>درهم امارات (AED) — افغانی<input id="marketRate_AED" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>ریال سعودی (SAR) — افغانی<input id="marketRate_SAR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>لیره ترکیه (TRY) — افغانی<input id="marketRate_TRY" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-   <div class="section-head"><h4>ارزهای دیجیتال — به دالر آمریکا</h4></div>
-   <label>بیت‌کوین (BTC) — دالر<input id="marketRate_BTC" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>اتریوم (ETH) — دالر<input id="marketRate_ETH" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>تتر (USDT) — دالر<input id="marketRate_USDT" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-<label>سولانا (SOL) — دالر<input id="marketRate_SOL" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
-   <button class="btn full" type="submit">📢 انتشار نرخ‌های واردشده</button>
-  </form>
+  <div class="notice" style="line-height:1.9">
+   <b>به‌روزرسانی روزانه از طریق ChatGPT</b><br>
+   دیگر لازم نیست نرخ‌ها را در این صفحه وارد کنی. هر روز در گفت‌وگوی ChatGPT بنویس:
+   <b>«نرخ‌های امروز بازار مالی کابل را به‌روزرسانی کن.»</b><br>
+   نرخ‌ها پس از بررسی منبع و صحت اطلاعات، توسط مدیر در بازار مالی منتشر می‌شوند. کاربران فقط می‌توانند نرخ‌های منتشرشده را ببینند.
+  </div>
+  <div id="adminMarketRatesList"><div class="empty">برای دیدن نرخ‌های ثبت‌شده، تازه‌سازی را بزن.</div></div>
   <div id="adminMarketRatesList" style="margin-top:14px"><div class="empty">در حال دریافت نرخ‌ها...</div></div>
  </div>
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>درخواست‌های اشتراک</h3><button class="btn light" onclick="loadAdminPayments()">تازه‌سازی</button></div><div id="adminPayments"><div class="empty">در حال دریافت درخواست‌ها...</div></div></div>
@@ -765,27 +754,7 @@ async function loadAdminMarketRates(){
  box.innerHTML='<div class="empty">در حال دریافت نرخ‌های ثبت‌شده...</div>';
  const {data,error}=await db.from('market_rates').select('*').order('asset_type').order('asset_name');
  if(error){box.innerHTML='<div class="empty">دریافت نرخ‌ها ناموفق بود: '+esc(error.message)+'</div>';return;}
- for(const r of data||[]){
-  const input=$('marketRate_'+r.asset_code);if(input)input.value=r.rate;
- }
- if(data?.length&&$('marketRatesSource')&&!$('marketRatesSource').value)$('marketRatesSource').value=data[0].source||'';
  box.innerHTML=(data||[]).length?data.map(r=>'<div class="list-row"><div><b>'+esc(r.asset_name)+'</b><div class="muted">'+formatMarketRate(r.rate)+' '+(r.quote_currency==='AFN'?'افغانی':'دالر')+' · '+esc(r.source)+'</div><div class="muted">'+new Date(r.updated_at).toLocaleString('fa-AF')+'</div></div><span class="status-pill">'+(r.is_published?'منتشرشده':'پیش‌نویس')+'</span></div>').join(''):'<div class="empty">هنوز نرخ ثبت نشده است.</div>';
-}
-async function saveMarketRates(e){
- e.preventDefault();
- if(!isAdmin()){showNotice('فقط مدیر اجازه انتشار نرخ‌ها را دارد.',true);return;}
- const source=$('marketRatesSource')?.value.trim();
- if(!source){showNotice('منبع نرخ‌ها را وارد کن.',true);return;}
- const rows=marketRateDefinitions.map(([code,name,type,quote])=>{
-  const raw=$('marketRate_'+code)?.value;
-  return raw!==''&&raw!==undefined?{asset_code:code,asset_name:name,asset_type:type,rate:Number(raw),quote_currency:quote,source,updated_at:new Date().toISOString(),updated_by:currentUser.id,is_published:true}:null;
- }).filter(Boolean);
- if(!rows.length){showNotice('حداقل یک نرخ را وارد کن.',true);return;}
- if(rows.some(r=>!Number.isFinite(r.rate)||r.rate<=0)){showNotice('همه نرخ‌ها باید عددی بزرگ‌تر از صفر باشند.',true);return;}
- const {error}=await db.from('market_rates').upsert(rows,{onConflict:'asset_code'});
- if(error){showNotice('انتشار نرخ‌ها ناموفق بود: '+error.message,true);return;}
- showNotice('نرخ‌های واردشده با موفقیت منتشر شدند.');
- await loadAdminMarketRates();await loadForexMarket();
 }
 
 
