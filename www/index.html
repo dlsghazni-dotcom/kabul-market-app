@@ -540,26 +540,16 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
 
 <section id="forexMarket" class="view">
  <div class="section-head"><button class="btn light" onclick="showView('home')">← بازگشت</button><h3>بازار مالی کابل</h3></div>
- <p class="muted">نرخ مرجع بازار و نرخ تأییدشده صرافی‌های شهر کابل</p>
+ <p class="muted">فهرست نرخ‌های روز؛ ارزهای خارجی به افغانی و ارزهای دیجیتال به دالر آمریکا</p>
  <div class="panel">
-  <h3 style="margin-top:0">🤖 تحلیل هوشمند نرخ‌ها</h3>
-  <p class="muted">هوش مصنوعی فقط نرخ‌های تأییدشده صرافی‌ها را تحلیل می‌کند؛ نرخ زنده را خودش تولید نمی‌کند.</p>
-  <button class="btn full" id="forexAiButton" onclick="analyzeForexRates()">تحلیل نرخ‌های تأییدشده با هوش مصنوعی</button>
-  <div id="forexAiResult" style="margin-top:12px"></div>
+  <div class="section-head" style="margin-top:0"><h3>💱 ارزهای خارجی</h3><button class="btn light" onclick="loadForexMarket()">تازه‌سازی</button></div>
+  <div id="forexFiatRates"><div class="empty">در حال دریافت نرخ‌ها...</div></div>
  </div>
  <div class="panel">
-  <div class="section-head" style="margin-top:0"><h3>نرخ عمومی بازار</h3><button class="btn light" onclick="loadForexMarket()">تازه‌سازی</button></div>
-  <div id="forexReference"><div class="empty">در حال دریافت نرخ مرجع...</div></div>
-  <div class="muted" style="font-size:11px">نرخ مرجع فقط زمانی نمایش داده می‌شود که منبع معتبر و زمان دریافت آن مشخص باشد.</div>
+  <div class="section-head" style="margin-top:0"><h3>₿ ارزهای دیجیتال</h3><button class="btn light" onclick="loadForexMarket()">تازه‌سازی</button></div>
+  <div id="forexCryptoRates"><div class="empty">در حال دریافت نرخ‌ها...</div></div>
  </div>
- <div class="panel">
-  <div class="section-head" style="margin-top:0"><h3>نرخ خریدوفروش صرافی‌های کابل</h3></div>
-  <div id="forexShopsList"><div class="empty">در حال دریافت نرخ صرافی‌ها...</div></div>
- </div>
- <div class="panel">
-  <h3 style="margin-top:0">ثبت صرافی یا ارسال نرخ</h3>
-  <div id="forexAccountArea"><div class="empty">برای ثبت صرافی و نرخ، ابتدا وارد حساب شوید.</div></div>
- </div>
+ <div class="muted" style="font-size:11px;text-align:center">نرخ‌ها فقط پس از ثبت و انتشار توسط مدیر نمایش داده می‌شوند. منبع و زمان آخرین به‌روزرسانی کنار هر نرخ درج می‌شود.</div>
 </section>
 
 <section id="admin" class="view">
@@ -597,9 +587,27 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <div id="adminAdsList"><div class="empty">در حال دریافت آگهی‌ها...</div></div>
  </div>
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>بررسی رستورانت‌ها و هوتل‌ها</h3><button class="btn light" onclick="loadAdminBusinessPlaces()">تازه‌سازی</button></div><div id="adminBusinessPlaces"><div class="empty">در حال دریافت درخواست‌ها...</div></div></div>
- <div class="panel"><div class="section-head" style="margin-top:0"><h3>تأیید صرافی‌ها و نرخ‌های بازار مالی کابل</h3><button class="btn light" onclick="loadAdminForex()">تازه‌سازی</button></div>
-  <h4>درخواست ثبت صرافی</h4><div id="adminForexShops"><div class="empty">در حال دریافت درخواست‌ها...</div></div>
-  <h4 style="margin-top:16px">نرخ‌های در انتظار تأیید</h4><div id="adminForexRates"><div class="empty">در حال دریافت نرخ‌ها...</div></div>
+ <div class="panel"><div class="section-head" style="margin-top:0"><h3>مدیریت نرخ‌های بازار مالی کابل</h3><button class="btn light" onclick="loadAdminMarketRates()">تازه‌سازی</button></div>
+  <p class="muted">نرخ‌های امروز را وارد کن و با یک دکمه همه موارد واردشده را منتشر کن. خانه‌های خالی نرخ قبلی را تغییر نمی‌دهند.</p>
+  <form class="form-card" onsubmit="saveMarketRates(event)">
+   <label>منبع نرخ‌ها *</label><input id="marketRatesSource" required maxlength="180" placeholder="مثلاً سرای شهزاده، منبع رسمی یا صرافی مشخص">
+   <div class="section-head"><h4>ارزهای خارجی — به افغانی</h4></div>
+   <label>دالر آمریکا (USD) — افغانی<input id="marketRate_USD" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>یورو (EUR) — افغانی<input id="marketRate_EUR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>پوند انگلیس (GBP) — افغانی<input id="marketRate_GBP" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>کلدار پاکستان (PKR) — افغانی<input id="marketRate_PKR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>تومان ایران (IRR) — افغانی<input id="marketRate_IRR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>درهم امارات (AED) — افغانی<input id="marketRate_AED" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>ریال سعودی (SAR) — افغانی<input id="marketRate_SAR" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>لیره ترکیه (TRY) — افغانی<input id="marketRate_TRY" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+   <div class="section-head"><h4>ارزهای دیجیتال — به دالر آمریکا</h4></div>
+   <label>بیت‌کوین (BTC) — دالر<input id="marketRate_BTC" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>اتریوم (ETH) — دالر<input id="marketRate_ETH" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>تتر (USDT) — دالر<input id="marketRate_USDT" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+<label>سولانا (SOL) — دالر<input id="marketRate_SOL" type="number" min="0" step="any" inputmode="decimal" placeholder="نرخ امروز"></label>
+   <button class="btn full" type="submit">📢 انتشار نرخ‌های واردشده</button>
+  </form>
+  <div id="adminMarketRatesList" style="margin-top:14px"><div class="empty">در حال دریافت نرخ‌ها...</div></div>
  </div>
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>درخواست‌های اشتراک</h3><button class="btn light" onclick="loadAdminPayments()">تازه‌سازی</button></div><div id="adminPayments"><div class="empty">در حال دریافت درخواست‌ها...</div></div></div>
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>بررسی اپلیکیشن‌ها</h3><button class="btn light" onclick="loadAdminApps()">تازه‌سازی</button></div><div id="adminApps"><div class="empty">در حال دریافت برنامه‌ها...</div></div></div>
@@ -684,7 +692,7 @@ function showView(id){
  if(id==='messages')loadConversations();
  if(id==='businessDirectory')loadBusinessPlaces();
  if(id==='forexMarket')loadForexMarket();
- if(id==='admin')loadAdminForex();
+ if(id==='admin')loadAdminMarketRates();
  if(id==='videos')loadVideos();
  if(id==='apps')loadApps();
  if(id==='favorites')renderFavorites();
@@ -732,110 +740,54 @@ async function moderateBusinessPlace(id,status){
  showNotice(status==='active'?'مکان تأیید و منتشر شد.':'درخواست رد شد.');loadAdminBusinessPlaces();
 }
 
-const forexCurrencyNames={USD:'دالر آمریکا',EUR:'یورو',PKR:'کلدار پاکستان',IRR:'تومان ایران',AED:'درهم امارات',TRY:'لیره ترکیه',GBP:'پوند انگلیس',SAR:'ریال سعودی'};
-async function loadForexMarket(){
- const ref=$('forexReference'),list=$('forexShopsList'),account=$('forexAccountArea');
- if(ref)ref.innerHTML='<div class="empty">نرخ مرجع خودکار هنوز به منبع زنده متصل نشده است؛ برای جلوگیری از نمایش نرخ اشتباه، فعلاً نرخ ساختگی نشان داده نمی‌شود.</div>';
- if(list)list.innerHTML='<div class="empty">در حال دریافت نرخ‌های تأییدشده...</div>';
- const [{data:shops,error:shopError},{data:rates,error:rateError}]=await Promise.all([
-  db.from('forex_shops').select('id,name,address,district,phone').eq('status','active').order('name'),
-  db.from('forex_rates').select('id,shop_id,currency_code,currency_name,buy_rate,sell_rate,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(300)
- ]);
- if(shopError||rateError){if(list)list.innerHTML='<div class="empty">دریافت اطلاعات ناموفق بود. لطفاً دوباره تلاش کنید.</div>';return;}
- const shopMap=new Map((shops||[]).map(s=>[s.id,s]));
- const latest=new Map();
- for(const r of rates||[]){if(!latest.has(r.shop_id+'_'+r.currency_code))latest.set(r.shop_id+'_'+r.currency_code,r);}
- const groups=[...latest.values()].filter(r=>shopMap.has(r.shop_id));
- if(list)list.innerHTML=groups.length?groups.map(r=>{const s=shopMap.get(r.shop_id);return '<article class="list-row" style="display:block"><b>'+esc(s.name)+'</b><div class="muted">'+esc(s.district)+' · '+esc(s.address)+'</div><div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px"><span>'+esc(forexCurrencyNames[r.currency_code]||r.currency_name)+'</span><span>خرید: <b>'+Number(r.buy_rate).toLocaleString('en-US')+'</b></span><span>فروش: <b>'+Number(r.sell_rate).toLocaleString('en-US')+'</b></span></div><div class="muted" style="font-size:10px;margin-top:5px">آخرین ثبت: '+new Date(r.created_at).toLocaleString('fa-AF')+'</div><a class="btn light" style="display:inline-block;margin-top:8px;text-decoration:none" href="tel:'+esc(s.phone)+'">تماس با صرافی</a></article>';}).join(''):'<div class="empty">هنوز نرخ تأییدشده‌ای از صرافی‌های کابل ثبت نشده است.</div>';
- if(!account)return;
- if(!currentUser){account.innerHTML='<div class="empty">برای ثبت صرافی و نرخ، ابتدا وارد حساب کاربری شوید.</div>';return;}
- const {data:ownShops,error:ownError}=await db.from('forex_shops').select('id,name,status').eq('owner_id',currentUser.id).order('created_at',{ascending:false});
- if(ownError){account.innerHTML='<div class="empty">دریافت حساب صرافی ناموفق بود.</div>';return;}
- const active=(ownShops||[]).filter(s=>s.status==='active');
- const pending=(ownShops||[]).filter(s=>s.status==='pending');
- let html='';
- if(pending.length)html+='<div class="notice">درخواست صرافی شما در انتظار تأیید مدیر است.</div>';
- if(!ownShops?.length||!(ownShops||[]).some(s=>s.status==='active'||s.status==='pending')){
-  html+='<h4>درخواست ثبت صرافی</h4><form class="form-card" onsubmit="submitForexShop(event)"><label>نام صرافی *</label><input id="fxShopName" required maxlength="120"><label>آدرس دقیق در کابل *</label><input id="fxShopAddress" required maxlength="300"><label>منطقه کابل *</label><input id="fxShopDistrict" required maxlength="80" placeholder="مثلاً سرای شهزاده، شهرنو"><label>شماره تماس *</label><input id="fxShopPhone" required maxlength="30"><button class="btn full" type="submit">ارسال برای تأیید مدیر</button></form>';
- }
- if(active.length){
-  html+='<h4>ارسال نرخ جدید</h4><form class="form-card" onsubmit="submitForexRate(event)"><label>صرافی</label><select id="fxShopId" required>'+active.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select><label>نوع ارز</label><select id="fxCurrency" required>'+Object.entries(forexCurrencyNames).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select><label>نرخ خرید به افغانی *</label><input id="fxBuy" type="number" min="0.000001" step="0.000001" required><label>نرخ فروش به افغانی *</label><input id="fxSell" type="number" min="0.000001" step="0.000001" required><button class="btn full" type="submit">ارسال نرخ برای تأیید مدیر</button></form>';
- }
- account.innerHTML=html||'<div class="empty">درخواست صرافی شما رد شده یا غیرفعال است. برای پیگیری با مدیریت تماس بگیرید.</div>';
+const marketRateDefinitions=[["USD","دالر آمریکا","fiat","AFN"],["EUR","یورو","fiat","AFN"],["GBP","پوند انگلیس","fiat","AFN"],["PKR","کلدار پاکستان","fiat","AFN"],["IRR","تومان ایران","fiat","AFN"],["AED","درهم امارات","fiat","AFN"],["SAR","ریال سعودی","fiat","AFN"],["TRY","لیره ترکیه","fiat","AFN"],["BTC","بیت‌کوین","crypto","USD"],["ETH","اتریوم","crypto","USD"],["USDT","تتر","crypto","USD"],["SOL","سولانا","crypto","USD"]];
+function formatMarketRate(value){
+ return Number(value).toLocaleString('en-US',{maximumFractionDigits:8});
 }
-async function analyzeForexRates(){
- const button=$('forexAiButton'),box=$('forexAiResult');
- if(!button||!box)return;
- if(!currentUser){showNotice('برای استفاده از تحلیل هوشمند ابتدا وارد حساب شوید.',true);return;}
- button.disabled=true;button.textContent='در حال تحلیل...';
- box.innerHTML='<div class="empty">در حال دریافت نرخ‌های تأییدشده و تحلیل آن‌ها...</div>';
- try{
-  const [{data:shops,error:shopError},{data:rates,error:rateError}]=await Promise.all([
-   db.from('forex_shops').select('id,name').eq('status','active'),
-   db.from('forex_rates').select('shop_id,currency_code,currency_name,buy_rate,sell_rate,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(300)
-  ]);
-  if(shopError||rateError)throw new Error('دریافت نرخ‌های تأییدشده ناموفق بود.');
-  const shopMap=new Map((shops||[]).map(s=>[s.id,s.name]));
-  const latest=new Map();
-  for(const r of rates||[]){if(shopMap.has(r.shop_id)&&!latest.has(r.shop_id+'_'+r.currency_code))latest.set(r.shop_id+'_'+r.currency_code,r);}
-  const rows=[...latest.values()];
-  if(!rows.length)throw new Error('هنوز نرخ تأییدشده‌ای برای تحلیل وجود ندارد.');
-  const payload=rows.map(r=>({
-   currency:(forexCurrencyNames[r.currency_code]||r.currency_name)+' ('+r.currency_code+')',
-   buy:Number(r.buy_rate),sell:Number(r.sell_rate),
-   source:shopMap.get(r.shop_id),
-   updated_at:r.created_at
-  }));
-  const {data,error}=await db.functions.invoke('kabul-market-ai',{body:{rates:payload}});
-  if(error)throw new Error('اتصال به هوش مصنوعی ناموفق بود. لطفاً تنظیمات سرور را بررسی کنید.');
-  if(data?.error)throw new Error(data.message||'تحلیل انجام نشد.');
-  box.innerHTML='<div class="notice" style="white-space:pre-wrap;line-height:2">'+esc(data.analysis||'پاسخی دریافت نشد.')+'</div><div class="muted">مدل: '+esc(data.model||'Groq')+' · زمان تحلیل: '+new Date(data.generated_at||Date.now()).toLocaleString('fa-AF')+'</div><div class="muted">این تحلیل جایگزین نرخ زنده یا تأیید مدیر نیست.</div>';
- }catch(error){
-  box.innerHTML='<div class="notice error">'+esc(error.message||'خطای نامشخص')+'</div>';
- }finally{
-  button.disabled=false;button.textContent='تحلیل نرخ‌های تأییدشده با هوش مصنوعی';
+async function loadForexMarket(){
+ const fiat=$('forexFiatRates'),crypto=$('forexCryptoRates');
+ if(!fiat||!crypto)return;
+ fiat.innerHTML='<div class="empty">در حال دریافت نرخ‌ها...</div>';
+ crypto.innerHTML='<div class="empty">در حال دریافت نرخ‌ها...</div>';
+ const {data,error}=await db.from('market_rates').select('asset_code,asset_name,asset_type,rate,quote_currency,source,updated_at').eq('is_published',true).order('asset_type').order('asset_name');
+ if(error){
+  const msg='<div class="empty">دریافت نرخ‌ها ناموفق بود. لطفاً دوباره تلاش کن.</div>';
+  fiat.innerHTML=msg;crypto.innerHTML=msg;return;
  }
+ const render=(rows)=>rows.length?rows.map(r=>'<div class="list-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>'+esc(r.asset_name)+' ('+esc(r.asset_code)+')</b><b class="price">'+formatMarketRate(r.rate)+' '+(r.quote_currency==='AFN'?'افغانی':'USD')+'</b></div><div class="muted" style="font-size:11px;margin-top:5px">منبع: '+esc(r.source)+' · آخرین به‌روزرسانی: '+new Date(r.updated_at).toLocaleString('fa-AF')+'</div></div>').join(''):'<div class="empty">هنوز نرخی منتشر نشده است.</div>';
+ const rows=data||[];
+ fiat.innerHTML=render(rows.filter(r=>r.asset_type==='fiat'));
+ crypto.innerHTML=render(rows.filter(r=>r.asset_type==='crypto'));
+}
+async function loadAdminMarketRates(){
+ if(!isAdmin())return;
+ const box=$('adminMarketRatesList');if(!box)return;
+ box.innerHTML='<div class="empty">در حال دریافت نرخ‌های ثبت‌شده...</div>';
+ const {data,error}=await db.from('market_rates').select('*').order('asset_type').order('asset_name');
+ if(error){box.innerHTML='<div class="empty">دریافت نرخ‌ها ناموفق بود: '+esc(error.message)+'</div>';return;}
+ for(const r of data||[]){
+  const input=$('marketRate_'+r.asset_code);if(input)input.value=r.rate;
+ }
+ if(data?.length&&$('marketRatesSource')&&!$('marketRatesSource').value)$('marketRatesSource').value=data[0].source||'';
+ box.innerHTML=(data||[]).length?data.map(r=>'<div class="list-row"><div><b>'+esc(r.asset_name)+'</b><div class="muted">'+formatMarketRate(r.rate)+' '+(r.quote_currency==='AFN'?'افغانی':'دالر')+' · '+esc(r.source)+'</div><div class="muted">'+new Date(r.updated_at).toLocaleString('fa-AF')+'</div></div><span class="status-pill">'+(r.is_published?'منتشرشده':'پیش‌نویس')+'</span></div>').join(''):'<div class="empty">هنوز نرخ ثبت نشده است.</div>';
+}
+async function saveMarketRates(e){
+ e.preventDefault();
+ if(!isAdmin()){showNotice('فقط مدیر اجازه انتشار نرخ‌ها را دارد.',true);return;}
+ const source=$('marketRatesSource')?.value.trim();
+ if(!source){showNotice('منبع نرخ‌ها را وارد کن.',true);return;}
+ const rows=marketRateDefinitions.map(([code,name,type,quote])=>{
+  const raw=$('marketRate_'+code)?.value;
+  return raw!==''&&raw!==undefined?{asset_code:code,asset_name:name,asset_type:type,rate:Number(raw),quote_currency:quote,source,updated_at:new Date().toISOString(),updated_by:currentUser.id,is_published:true}:null;
+ }).filter(Boolean);
+ if(!rows.length){showNotice('حداقل یک نرخ را وارد کن.',true);return;}
+ if(rows.some(r=>!Number.isFinite(r.rate)||r.rate<=0)){showNotice('همه نرخ‌ها باید عددی بزرگ‌تر از صفر باشند.',true);return;}
+ const {error}=await db.from('market_rates').upsert(rows,{onConflict:'asset_code'});
+ if(error){showNotice('انتشار نرخ‌ها ناموفق بود: '+error.message,true);return;}
+ showNotice('نرخ‌های واردشده با موفقیت منتشر شدند.');
+ await loadAdminMarketRates();await loadForexMarket();
 }
 
-async function submitForexShop(e){
- e.preventDefault();if(!currentUser){showNotice('ابتدا وارد حساب شوید.',true);return;}
- const payload={owner_id:currentUser.id,name:$('fxShopName').value.trim(),address:$('fxShopAddress').value.trim(),district:$('fxShopDistrict').value.trim(),phone:$('fxShopPhone').value.trim(),status:'pending'};
- const {error}=await db.from('forex_shops').insert(payload);
- if(error){showNotice('ثبت درخواست ناموفق بود: '+error.message,true);return;}
- showNotice('درخواست ثبت صرافی ارسال شد؛ پس از تأیید مدیر فعال می‌شود.');loadForexMarket();
-}
-async function submitForexRate(e){
- e.preventDefault();if(!currentUser){showNotice('ابتدا وارد حساب شوید.',true);return;}
- const currency=$('fxCurrency').value,buy=Number($('fxBuy').value),sell=Number($('fxSell').value);
- if(!(buy>0&&sell>=buy)){showNotice('نرخ فروش باید مساوی یا بیشتر از نرخ خرید باشد.',true);return;}
- const {error}=await db.from('forex_rates').insert({shop_id:$('fxShopId').value,owner_id:currentUser.id,currency_code:currency,currency_name:forexCurrencyNames[currency],buy_rate:buy,sell_rate:sell,status:'pending'});
- if(error){showNotice('ارسال نرخ ناموفق بود: '+error.message,true);return;}
- e.target.reset();showNotice('نرخ ارسال شد و پس از تأیید مدیر منتشر می‌شود.');loadForexMarket();
-}
-async function loadAdminForex(){
- if(!isAdmin())return;
- const shopsBox=$('adminForexShops'),ratesBox=$('adminForexRates');if(!shopsBox||!ratesBox)return;
- shopsBox.innerHTML='<div class="empty">در حال دریافت...</div>';ratesBox.innerHTML='<div class="empty">در حال دریافت...</div>';
- const [{data:shops,error:se},{data:rates,error:re}]=await Promise.all([
-  db.from('forex_shops').select('*').eq('status','pending').order('created_at',{ascending:false}).limit(100),
-  db.from('forex_rates').select('*').eq('status','pending').order('created_at',{ascending:false}).limit(200)
- ]);
- if(se){shopsBox.innerHTML='<div class="empty">خطا در دریافت درخواست صرافی‌ها.</div>';}else shopsBox.innerHTML=(shops||[]).length?shops.map(s=>'<div class="list-row" style="align-items:flex-start"><div style="flex:1"><b>'+esc(s.name)+'</b><div class="muted">'+esc(s.district)+' · '+esc(s.address)+'</div><div class="muted">'+esc(s.phone)+'</div></div><div class="small-actions"><button class="btn" onclick="reviewForexShop(\''+s.id+'\',\'active\')">تأیید</button><button class="btn danger" onclick="reviewForexShop(\''+s.id+'\',\'rejected\')">رد</button></div></div>').join(''):'<div class="empty">درخواست صرافی در انتظار بررسی نیست.</div>';
- if(re){ratesBox.innerHTML='<div class="empty">خطا در دریافت نرخ‌ها.</div>';return;}
- const shopIds=[...new Set((rates||[]).map(r=>r.shop_id))];let shopNames={};
- if(shopIds.length){const {data}=await db.from('forex_shops').select('id,name').in('id',shopIds);for(const s of data||[])shopNames[s.id]=s.name;}
- ratesBox.innerHTML=(rates||[]).length?rates.map(r=>'<div class="list-row" style="align-items:flex-start"><div style="flex:1"><b>'+esc(shopNames[r.shop_id]||'صرافی')+' · '+esc(forexCurrencyNames[r.currency_code]||r.currency_name)+'</b><div class="muted">خرید: '+Number(r.buy_rate).toLocaleString('en-US')+' · فروش: '+Number(r.sell_rate).toLocaleString('en-US')+'</div><div class="muted">'+new Date(r.created_at).toLocaleString('fa-AF')+'</div></div><div class="small-actions"><button class="btn" onclick="reviewForexRate(\''+r.id+'\',\'approved\')">تأیید</button><button class="btn danger" onclick="reviewForexRate(\''+r.id+'\',\'rejected\')">رد</button></div></div>').join(''):'<div class="empty">نرخ در انتظار تأیید وجود ندارد.</div>';
-}
-async function reviewForexShop(id,status){
- const {error}=await db.from('forex_shops').update({status,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq('id',id);
- if(error){showNotice('تغییر وضعیت صرافی انجام نشد: '+error.message,true);return;}
- showNotice(status==='active'?'صرافی تأیید و فعال شد.':'درخواست صرافی رد شد.');loadAdminForex();
-}
-async function reviewForexRate(id,status){
- const {error}=await db.from('forex_rates').update({status,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq('id',id);
- if(error){showNotice('تغییر وضعیت نرخ انجام نشد: '+error.message,true);return;}
- showNotice(status==='approved'?'نرخ تأیید و منتشر شد.':'نرخ رد شد.');loadAdminForex();
-}
 
 function initCategories(){
  $('categories').innerHTML=CATEGORIES.map(([icon,name])=>`<button class="cat" onclick="chooseCategory('${esc(name)}')"><b>${icon}</b>${esc(name)}</button>`).join('');
