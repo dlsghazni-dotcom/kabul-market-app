@@ -425,6 +425,10 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <a class="btn app-download-btn" href="https://drive.google.com/uc?export=download&id=13OCGY80tnou4g_HxrvaokpdybozwGVFU" target="_blank" rel="noopener noreferrer">⬇ دانلود اپلیکیشن</a>
  </section>
  <div class="quick-trust"><div><b>⚡</b><span>سریع و آسان</span></div><div><b>📍</b><span>مخصوص کابل</span></div><div><b>🤝</b><span>ارتباط مستقیم</span></div></div>
+ <div class="business-promo" style="background:linear-gradient(120deg,#183d54,#267b80);color:#fff;border-radius:18px;padding:17px;margin:18px 0;display:flex;align-items:center;justify-content:space-between;gap:12px">
+  <div><b style="font-size:16px">🍽️ راهنمای شهری کابل</b><div style="font-size:12px;opacity:.9;margin-top:5px">رستورانت، کافه، هوتل و مهمان‌خانه پیدا کن</div></div>
+  <button class="btn" style="background:#f1d58f;color:#183d54;white-space:nowrap" onclick="showView('businessDirectory');loadBusinessPlaces()">مشاهده مکان‌ها</button>
+ </div>
  <div class="section-head"><h3>دسته‌بندی‌ها</h3><span class="muted">انتخاب کنید</span></div>
  <div class="categories" id="categories"></div>
  <div class="section-head"><h3 id="adsHeading">آخرین آگهی‌ها</h3><button class="btn light" onclick="clearCategory()">همه آگهی‌ها</button></div>
@@ -438,6 +442,35 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <span class="muted">آگهی‌های کابل</span>
  </div>
  <div id="categoryAdsGrid" class="ads"></div>
+</section>
+
+<section id="businessDirectory" class="view">
+ <div class="section-head" style="margin-top:4px"><button class="btn light" onclick="showView('home')">← بازگشت</button><h3>راهنمای شهری کابل</h3></div>
+ <p class="muted">رستورانت‌ها، کافه‌ها، هوتل‌ها و مهمان‌خانه‌های کابل</p>
+ <div class="small-actions" style="margin:12px 0">
+  <button class="btn light" onclick="filterBusinessPlaces('all')">همه</button>
+  <button class="btn light" onclick="filterBusinessPlaces('restaurant')">🍽️ رستورانت</button>
+  <button class="btn light" onclick="filterBusinessPlaces('cafe')">☕ کافه</button>
+  <button class="btn light" onclick="filterBusinessPlaces('hotel')">🏨 هوتل</button>
+  <button class="btn light" onclick="filterBusinessPlaces('guesthouse')">🛏️ مهمان‌خانه</button>
+ </div>
+ <button class="btn full" onclick="showView('businessSubmit')">＋ ثبت رستورانت یا هوتل</button>
+ <div id="businessPlacesList" class="ads" style="margin-top:14px"><div class="empty">در حال دریافت مکان‌ها...</div></div>
+</section>
+
+<section id="businessSubmit" class="view">
+ <div class="section-head"><button class="btn light" onclick="showView('businessDirectory')">← بازگشت</button><h3>ثبت مکان تجارتی</h3></div>
+ <form id="businessPlaceForm" class="form-card" onsubmit="submitBusinessPlace(event)">
+  <label>نوع مکان *</label><select id="bpKind" required><option value="restaurant">رستورانت</option><option value="cafe">کافه / کافی‌شاپ</option><option value="hotel">هوتل</option><option value="guesthouse">مهمان‌خانه</option></select>
+  <label>نام مکان *</label><input id="bpName" required maxlength="120" placeholder="نام رستورانت یا هوتل">
+  <label>توضیحات و خدمات</label><textarea id="bpDescription" maxlength="1500" placeholder="غذاها، امکانات، خدمات و توضیحات..."></textarea>
+  <label>آدرس دقیق *</label><input id="bpAddress" required maxlength="300" placeholder="سرک، کوچه، نشانی دقیق">
+  <label>منطقه کابل *</label><select id="bpDistrict" required><option value="">انتخاب منطقه</option><option>شهرنو</option><option>خیرخانه</option><option>کارته‌سه</option><option>دشت‌برچی</option><option>تایمنی</option><option>مکروریان</option><option>افشار</option><option>پل‌سرخ</option><option>وزیر اکبرخان</option><option>دارالامان</option><option>قلعه‌فتح‌الله</option><option>سایر مناطق کابل</option></select>
+  <label>شماره تماس *</label><input id="bpPhone" required type="tel" maxlength="30" placeholder="07xxxxxxxx">
+  <label>قیمت‌ها (اختیاری)</label><input id="bpPrice" maxlength="200" placeholder="مثلاً غذای اصلی از ۲۰۰ افغانی / اتاق از ۱۰۰۰ افغانی">
+  <button class="btn full" type="submit" id="bpSubmitBtn">ارسال برای بررسی مدیر</button>
+  <div class="notice">مکان پس از بررسی و تأیید مدیر در راهنمای شهری نمایش داده می‌شود.</div>
+ </form>
 </section>
 
 <section id="videos" class="view">
@@ -535,6 +568,7 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <input id="adminSearch" placeholder="جستجو در عنوان آگهی یا منطقه..." oninput="renderAdminAds()">
   <div id="adminAdsList"><div class="empty">در حال دریافت آگهی‌ها...</div></div>
  </div>
+ <div class="panel"><div class="section-head" style="margin-top:0"><h3>بررسی رستورانت‌ها و هوتل‌ها</h3><button class="btn light" onclick="loadAdminBusinessPlaces()">تازه‌سازی</button></div><div id="adminBusinessPlaces"><div class="empty">در حال دریافت درخواست‌ها...</div></div></div>
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>درخواست‌های اشتراک</h3><button class="btn light" onclick="loadAdminPayments()">تازه‌سازی</button></div><div id="adminPayments"><div class="empty">در حال دریافت درخواست‌ها...</div></div></div>
  <div class="panel"><div class="section-head" style="margin-top:0"><h3>بررسی اپلیکیشن‌ها</h3><button class="btn light" onclick="loadAdminApps()">تازه‌سازی</button></div><div id="adminApps"><div class="empty">در حال دریافت برنامه‌ها...</div></div></div>
  <div class="notice">اطلاعات کاربران و اشتراک‌ها فقط برای مدیر اصلی نمایش داده می‌شود و تغییرات از طریق سرویس امن سرور انجام می‌گیرد.</div>
@@ -616,13 +650,52 @@ function showView(id){
  document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===id));
  if(id==='add'&&!currentUser){showView('profile');showNotice('برای ثبت آگهی ابتدا وارد حساب شوید.',true);return;}
  if(id==='messages')loadConversations();
+ if(id==='businessDirectory')loadBusinessPlaces();
  if(id==='videos')loadVideos();
  if(id==='apps')loadApps();
  if(id==='favorites')renderFavorites();
  if(id==='profile')renderProfile();
- if(id==='admin'){loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();}
+ if(id==='admin'){loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();loadAdminBusinessPlaces();}
  if(id==='home')loadMarketBanners();
  window.scrollTo({top:0,behavior:'smooth'});
+}
+let businessPlaceKind='all';
+const businessKindNames={restaurant:'رستورانت',cafe:'کافه',hotel:'هوتل',guesthouse:'مهمان‌خانه'};
+async function loadBusinessPlaces(){
+ const box=$('businessPlacesList');if(!box)return;
+ box.innerHTML='<div class="empty">در حال دریافت مکان‌ها...</div>';
+ let q=db.from('business_places').select('*').eq('status','active').order('created_at',{ascending:false});
+ if(businessPlaceKind!=='all')q=q.eq('kind',businessPlaceKind);
+ const {data,error}=await q.limit(100);
+ if(error){box.innerHTML='<div class="empty">دریافت اطلاعات ناموفق بود. لطفاً دوباره تلاش کنید.</div>';return;}
+ box.innerHTML=(data||[]).length?(data||[]).map(p=>businessPlaceCard(p)).join(''):'<div class="empty">هنوز مکانی در این بخش ثبت نشده است.</div>';
+}
+function filterBusinessPlaces(kind){businessPlaceKind=kind;loadBusinessPlaces();}
+function businessPlaceCard(p){
+ const icon={restaurant:'🍽️',cafe:'☕',hotel:'🏨',guesthouse:'🛏️'}[p.kind]||'📍';
+ return '<article class="ad"><div style="height:105px;background:linear-gradient(135deg,#e7f2ef,#dce8f4);display:grid;place-items:center;font-size:48px">'+icon+'</div><div class="ad-body"><div class="ad-title">'+esc(p.name)+'</div><div class="muted">'+esc(businessKindNames[p.kind]||'')+' · '+esc(p.district||'کابل')+'</div><div class="ad-meta">📍 '+esc(p.address)+'</div><div class="ad-meta">☎️ '+esc(p.phone)+'</div>'+(p.price_info?'<div class="ad-meta">💰 '+esc(p.price_info)+'</div>':'')+(p.description?'<p style="font-size:12px;line-height:1.8">'+esc(p.description)+'</p>':'')+'<a class="btn full" style="display:block;text-align:center;text-decoration:none;margin-top:9px" href="tel:'+esc(p.phone)+'">تماس با مکان</a></div></article>';
+}
+async function submitBusinessPlace(e){
+ e.preventDefault();
+ if(!currentUser){showNotice('برای ثبت مکان ابتدا وارد حساب کاربری شوید.',true);showView('profile');return;}
+ const btn=$('bpSubmitBtn');btn.disabled=true;btn.textContent='در حال ارسال...';
+ const payload={owner_id:currentUser.id,kind:$('bpKind').value,name:$('bpName').value.trim(),description:$('bpDescription').value.trim(),address:$('bpAddress').value.trim(),district:$('bpDistrict').value,phone:$('bpPhone').value.trim(),price_info:$('bpPrice').value.trim(),status:'pending'};
+ const {error}=await db.from('business_places').insert(payload);
+ btn.disabled=false;btn.textContent='ارسال برای بررسی مدیر';
+ if(error){showNotice('ثبت مکان انجام نشد: '+error.message,true);return;}
+ $('businessPlaceForm').reset();showNotice('درخواست شما ثبت شد و پس از تأیید مدیر نمایش داده می‌شود.');showView('businessDirectory');
+}
+async function loadAdminBusinessPlaces(){
+ const box=$('adminBusinessPlaces');if(!box)return;
+ box.innerHTML='<div class="empty">در حال دریافت درخواست‌ها...</div>';
+ const {data,error}=await db.from('business_places').select('*').eq('status','pending').order('created_at',{ascending:false}).limit(100);
+ if(error){box.innerHTML='<div class="empty">دریافت درخواست‌ها ناموفق بود: '+esc(error.message)+'</div>';return;}
+ box.innerHTML=(data||[]).length?(data||[]).map(p=>'<div class="list-row" style="align-items:flex-start"><div style="flex:1"><b>'+esc(p.name)+'</b><div class="muted">'+esc(businessKindNames[p.kind]||'')+' · '+esc(p.district)+'</div><div class="muted">'+esc(p.address)+' · '+esc(p.phone)+'</div><div class="muted">'+esc(p.description)+'</div></div><div class="small-actions"><button class="btn" onclick="moderateBusinessPlace(\''+p.id+'\',\'active\')">تأیید</button><button class="btn danger" onclick="moderateBusinessPlace(\''+p.id+'\',\'rejected\')">رد</button></div></div>').join(''):'<div class="empty">درخواست تأییدنشده‌ای وجود ندارد.</div>';
+}
+async function moderateBusinessPlace(id,status){
+ const {error}=await db.from('business_places').update({status}).eq('id',id);
+ if(error){showNotice('تغییر وضعیت ناموفق بود: '+error.message,true);return;}
+ showNotice(status==='active'?'مکان تأیید و منتشر شد.':'درخواست رد شد.');loadAdminBusinessPlaces();
 }
 function initCategories(){
  $('categories').innerHTML=CATEGORIES.map(([icon,name])=>`<button class="cat" onclick="chooseCategory('${esc(name)}')"><b>${icon}</b>${esc(name)}</button>`).join('');
