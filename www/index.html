@@ -542,6 +542,12 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
  <div class="section-head"><button class="btn light" onclick="showView('home')">← بازگشت</button><h3>بازار مالی کابل</h3></div>
  <p class="muted">نرخ مرجع بازار و نرخ تأییدشده صرافی‌های شهر کابل</p>
  <div class="panel">
+  <h3 style="margin-top:0">🤖 تحلیل هوشمند نرخ‌ها</h3>
+  <p class="muted">هوش مصنوعی فقط نرخ‌های تأییدشده صرافی‌ها را تحلیل می‌کند؛ نرخ زنده را خودش تولید نمی‌کند.</p>
+  <button class="btn full" id="forexAiButton" onclick="analyzeForexRates()">تحلیل نرخ‌های تأییدشده با هوش مصنوعی</button>
+  <div id="forexAiResult" style="margin-top:12px"></div>
+ </div>
+ <div class="panel">
   <div class="section-head" style="margin-top:0"><h3>نرخ عمومی بازار</h3><button class="btn light" onclick="loadForexMarket()">تازه‌سازی</button></div>
   <div id="forexReference"><div class="empty">در حال دریافت نرخ مرجع...</div></div>
   <div class="muted" style="font-size:11px">نرخ مرجع فقط زمانی نمایش داده می‌شود که منبع معتبر و زمان دریافت آن مشخص باشد.</div>
@@ -757,6 +763,40 @@ async function loadForexMarket(){
  }
  account.innerHTML=html||'<div class="empty">درخواست صرافی شما رد شده یا غیرفعال است. برای پیگیری با مدیریت تماس بگیرید.</div>';
 }
+async function analyzeForexRates(){
+ const button=$('forexAiButton'),box=$('forexAiResult');
+ if(!button||!box)return;
+ if(!currentUser){showNotice('برای استفاده از تحلیل هوشمند ابتدا وارد حساب شوید.',true);return;}
+ button.disabled=true;button.textContent='در حال تحلیل...';
+ box.innerHTML='<div class="empty">در حال دریافت نرخ‌های تأییدشده و تحلیل آن‌ها...</div>';
+ try{
+  const [{data:shops,error:shopError},{data:rates,error:rateError}]=await Promise.all([
+   db.from('forex_shops').select('id,name').eq('status','active'),
+   db.from('forex_rates').select('shop_id,currency_code,currency_name,buy_rate,sell_rate,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(300)
+  ]);
+  if(shopError||rateError)throw new Error('دریافت نرخ‌های تأییدشده ناموفق بود.');
+  const shopMap=new Map((shops||[]).map(s=>[s.id,s.name]));
+  const latest=new Map();
+  for(const r of rates||[]){if(shopMap.has(r.shop_id)&&!latest.has(r.shop_id+'_'+r.currency_code))latest.set(r.shop_id+'_'+r.currency_code,r);}
+  const rows=[...latest.values()];
+  if(!rows.length)throw new Error('هنوز نرخ تأییدشده‌ای برای تحلیل وجود ندارد.');
+  const payload=rows.map(r=>({
+   currency:(forexCurrencyNames[r.currency_code]||r.currency_name)+' ('+r.currency_code+')',
+   buy:Number(r.buy_rate),sell:Number(r.sell_rate),
+   source:shopMap.get(r.shop_id),
+   updated_at:r.created_at
+  }));
+  const {data,error}=await db.functions.invoke('kabul-market-ai',{body:{rates:payload}});
+  if(error)throw new Error('اتصال به هوش مصنوعی ناموفق بود. لطفاً تنظیمات سرور را بررسی کنید.');
+  if(data?.error)throw new Error(data.message||'تحلیل انجام نشد.');
+  box.innerHTML='<div class="notice" style="white-space:pre-wrap;line-height:2">'+esc(data.analysis||'پاسخی دریافت نشد.')+'</div><div class="muted">مدل: '+esc(data.model||'Groq')+' · زمان تحلیل: '+new Date(data.generated_at||Date.now()).toLocaleString('fa-AF')+'</div><div class="muted">این تحلیل جایگزین نرخ زنده یا تأیید مدیر نیست.</div>';
+ }catch(error){
+  box.innerHTML='<div class="notice error">'+esc(error.message||'خطای نامشخص')+'</div>';
+ }finally{
+  button.disabled=false;button.textContent='تحلیل نرخ‌های تأییدشده با هوش مصنوعی';
+ }
+}
+
 async function submitForexShop(e){
  e.preventDefault();if(!currentUser){showNotice('ابتدا وارد حساب شوید.',true);return;}
  const payload={owner_id:currentUser.id,name:$('fxShopName').value.trim(),address:$('fxShopAddress').value.trim(),district:$('fxShopDistrict').value.trim(),phone:$('fxShopPhone').value.trim(),status:'pending'};
