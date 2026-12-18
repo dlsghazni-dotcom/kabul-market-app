@@ -324,6 +324,28 @@ input:focus,textarea:focus,select:focus{border-color:#83a3ec;box-shadow:0 0 0 3p
 .market-promo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,18,34,.88),rgba(7,18,34,.2))}
 .market-promo-copy{position:relative;z-index:1;padding:16px;max-width:82%;text-align:right}
 .market-promo-copy b{display:block;font-size:15px;line-height:1.7}.market-promo-copy span{font-size:11px;opacity:.92}
+.customer-billboard-section{margin:18px 0 22px}
+.customer-billboard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.customer-billboard-head h3{margin:0;font-size:16px}
+.customer-billboard-head small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.billboard-stack{display:grid;grid-template-columns:1fr;gap:15px}
+.customer-billboard{position:relative;display:block;min-height:290px;border-radius:22px;overflow:hidden;background:#17243b;color:#fff;text-decoration:none;box-shadow:0 14px 30px #15233a25;isolation:isolate}
+.customer-billboard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.customer-billboard:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07142605 25%,#071426d9 100%);z-index:-1}
+.customer-billboard-copy{position:absolute;right:17px;left:17px;bottom:17px;text-align:right}
+.customer-billboard-copy b{display:block;font-size:19px;line-height:1.6;text-shadow:0 2px 8px #0008}
+.customer-billboard-copy span{display:block;font-size:12px;line-height:1.8;margin-top:4px;color:#f1f5fb}
+.billboard-label{display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff70;background:#101b30a8;backdrop-filter:blur(8px);padding:5px 10px;border-radius:30px;font-size:10px;margin-bottom:9px}
+.billboard-cta{display:inline-block;margin-top:10px;background:#fff;color:#17243b;border-radius:12px;padding:8px 13px;font-size:11px;font-weight:800}
+.billboard-empty{border:1px dashed #b9c5d6;border-radius:18px;padding:18px;text-align:center;color:var(--muted);font-size:12px;background:#fff}
+.billboard-form{display:grid;gap:9px}
+.billboard-form label{font-size:12px;font-weight:700}
+.billboard-price{border-radius:12px;background:#edf4ff;padding:10px 12px;color:#214c91;font-size:12px;font-weight:700}
+.billboard-admin-row{display:grid;grid-template-columns:82px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}
+.billboard-admin-row img{width:82px;height:110px;object-fit:cover;border-radius:10px}
+.billboard-admin-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
+.billboard-admin-actions .btn{font-size:11px;padding:7px 10px}
+
 .banner-admin-form{display:grid;gap:9px}.banner-admin-form label{font-size:12px;font-weight:700;margin-bottom:-5px}
 .banner-admin-list{display:grid;gap:9px;margin-top:12px}.banner-admin-item{display:grid;grid-template-columns:78px 1fr;gap:10px;align-items:center;border:1px solid var(--line);border-radius:13px;padding:9px;background:#fff}
 .banner-admin-item img{width:78px;height:62px;object-fit:cover;border-radius:9px;background:#edf1f5}.banner-admin-item .actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
@@ -416,6 +438,10 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <div class="promo-banner promo-two"><b>موتر دلخواهت همین‌جاست</b><span>خرید و فروش آسان</span><i>🚘</i></div>
   <div class="promo-banner promo-three"><b>کسب‌وکار خود را معرفی کن</b><span>دیده‌شدن بیشتر</span><i>🛍️</i></div>
  </div>
+ <section class="customer-billboard-section">
+  <div class="customer-billboard-head"><div><h3>بیلبورد تبلیغاتی کابل</h3><small>تبلیغات ویژه کسب‌وکارها و کاربران</small></div><button class="btn" onclick="showView('billboardSubmit')">＋ ثبت تبلیغ</button></div>
+  <div id="customerBillboards" class="billboard-stack"><div class="billboard-empty">در حال دریافت تبلیغات...</div></div>
+ </section>
  <section class="app-download-card" aria-label="دانلود اپلیکیشن کابل مارکت">
   <div class="app-download-icon">📲</div>
   <div class="app-download-copy">
@@ -437,6 +463,25 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
  <div class="categories" id="categories"></div>
  <div class="section-head"><h3 id="adsHeading">آخرین آگهی‌ها</h3><button class="btn light" onclick="clearCategory()">همه آگهی‌ها</button></div>
  <div id="adsGrid" class="ads"><div class="empty">در حال دریافت آگهی‌ها...</div></div>
+</section>
+
+<section id="billboardSubmit" class="view">
+ <div class="section-head"><button class="btn light" onclick="showView('home')">← بازگشت</button><h3>ثبت بیلبورد تبلیغاتی</h3></div>
+ <div class="panel">
+  <p class="muted" style="font-size:12px">تبلیغ خود را به شکل یک بیلبورد عمودی و حرفه‌ای ثبت کن. تبلیغ پس از بررسی و تأیید مدیر در صفحه اصلی نمایش داده می‌شود.</p>
+  <form class="billboard-form" onsubmit="submitCustomerBillboard(event)">
+   <label for="billboardTitle">عنوان تبلیغ</label><input id="billboardTitle" maxlength="120" placeholder="مثلاً فروشگاه موبایل..." required>
+   <label for="billboardDescription">توضیحات کوتاه</label><textarea id="billboardDescription" maxlength="500" rows="3" placeholder="جزئیات محصول یا خدمات خود را بنویس"></textarea>
+   <label for="billboardImage">تصویر عمودی تبلیغ (JPG، PNG یا WEBP تا ۵ مگابایت)</label><input id="billboardImage" type="file" accept="image/jpeg,image/png,image/webp" required>
+   <label for="billboardPhone">شماره تماس</label><input id="billboardPhone" type="tel" maxlength="40" placeholder="شماره تماس برای مشتریان" required>
+   <label for="billboardTarget">لینک واتساپ یا وب‌سایت (اختیاری)</label><input id="billboardTarget" type="url" maxlength="1000" placeholder="https://...">
+   <label for="billboardDuration">مدت نمایش</label><select id="billboardDuration" onchange="updateBillboardPrice()"><option value="24">۲۴ ساعت</option><option value="72">۳ روز</option><option value="168">۷ روز</option></select>
+   <div id="billboardPrice" class="billboard-price">هزینه درخواست: ۳۰ افغانی برای ۲۴ ساعت. پرداخت و انتشار پس از بررسی مدیر انجام می‌شود.</div>
+   <label for="billboardPaymentRef">کد تراکنش پرداخت (در صورت پرداخت)</label><input id="billboardPaymentRef" maxlength="120" placeholder="کد تراکنش یا شماره پیگیری">
+   <button class="btn full" id="billboardSubmitBtn" type="submit">ارسال درخواست تبلیغ</button>
+  </form>
+ </div>
+ <div class="panel"><div class="section-head"><h3>درخواست‌های تبلیغ من</h3><button class="btn light" onclick="loadMyBillboards()">تازه‌سازی</button></div><div id="myBillboards"><div class="empty">در حال دریافت درخواست‌ها...</div></div></div>
 </section>
 
 <section id="categoryPage" class="view">
@@ -575,6 +620,11 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   </form>
   <div id="adminBannersList" class="banner-admin-list"><div class="empty">در حال دریافت بنرها...</div></div>
  </div>
+ <div class="panel" id="customerBillboardAdminPanel">
+  <div class="section-head" style="margin-top:0"><h3>درخواست بیلبوردهای کاربران</h3><button class="btn light" onclick="loadAdminBillboards()">تازه‌سازی</button></div>
+  <div class="muted" style="font-size:11px;margin-bottom:8px">فقط تبلیغاتی که مدیر تأیید کند در صفحه اصلی نمایش داده می‌شوند.</div>
+  <div id="adminCustomerBillboards"><div class="empty">در حال دریافت درخواست‌ها...</div></div>
+ </div>
  <div class="panel" id="adminUsersPanel">
   <div class="section-head" style="margin-top:0"><h3>مدیریت کاربران</h3><button class="btn light" onclick="loadAdminUsers()">تازه‌سازی</button></div>
   <input id="adminUserSearch" placeholder="جستجو با نام، ایمیل یا شماره تلفن..." oninput="renderAdminUsers()">
@@ -686,8 +736,9 @@ function showView(id){
  if(id==='apps')loadApps();
  if(id==='favorites')renderFavorites();
  if(id==='profile')renderProfile();
- if(id==='admin'){loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();loadAdminBusinessPlaces();}
- if(id==='home')loadMarketBanners();
+ if(id==='admin'){loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();loadAdminBusinessPlaces();loadAdminBillboards();}
+ if(id==='home'){loadMarketBanners();loadCustomerBillboards();}
+ if(id==='billboardSubmit'){updateBillboardPrice();loadMyBillboards();}
  window.scrollTo({top:0,behavior:'smooth'});
 }
 let businessPlaceKind='all';
@@ -1008,6 +1059,64 @@ async function saveMarketBanner(event){
  }catch(err){showNotice('ذخیره بنر انجام نشد: '+(err.message||err),true);}
  finally{btn.disabled=false;if($('bannerSaveBtn'))$('bannerSaveBtn').textContent='ذخیره بنر';}
 }
+
+const BILLBOARD_RATE_PER_DAY=30;
+function updateBillboardPrice(){
+ const hours=Number($('billboardDuration')?.value||24),days=hours/24,price=days*BILLBOARD_RATE_PER_DAY;
+ const box=$('billboardPrice');if(box)box.textContent='هزینه درخواست: '+price.toLocaleString('fa-AF')+' افغانی برای '+(days===1?'۲۴ ساعت':days+' روز')+'. پرداخت و انتشار پس از بررسی مدیر انجام می‌شود.';
+}
+function billboardStatusLabel(status){return status==='approved'?'تأییدشده':status==='rejected'?'ردشده':'در انتظار بررسی';}
+async function loadCustomerBillboards(){
+ const box=$('customerBillboards');if(!box)return;
+ const {data,error}=await db.from('customer_billboards').select('id,title,description,image_url,contact_phone,target_url,expires_at').eq('status','approved').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(12);
+ if(error){box.innerHTML='<div class="billboard-empty">دریافت تبلیغات فعلاً ممکن نیست.</div>';return;}
+ box.innerHTML=(data||[]).length?data.map(b=>{const safeTarget=b.target_url&&/^https?:\/\//i.test(b.target_url)?b.target_url:'';return '<a class="customer-billboard" href="'+(safeTarget?esc(safeTarget):'tel:'+esc(b.contact_phone))+'" '+(safeTarget?'target="_blank" rel="noopener noreferrer"':'')+'><img src="'+esc(b.image_url)+'" alt="'+esc(b.title)+'"><div class="customer-billboard-copy"><span class="billboard-label">✦ تبلیغ کاربران</span><b>'+esc(b.title)+'</b><span>'+esc(b.description||'برای معلومات بیشتر تماس بگیرید')+'</span><span class="billboard-cta">تماس با تبلیغ‌دهنده</span></div></a>';}).join(''):'<div class="billboard-empty">هنوز بیلبورد تأییدشده‌ای ثبت نشده است. اولین تبلیغ را ثبت کن!</div>';
+}
+async function submitCustomerBillboard(event){
+ event.preventDefault();
+ if(!currentUser){showNotice('برای ثبت تبلیغ ابتدا وارد حساب کاربری شو.',true);showView('profile');return;}
+ const title=$('billboardTitle').value.trim(),description=$('billboardDescription').value.trim(),phone=$('billboardPhone').value.trim(),target=$('billboardTarget').value.trim(),duration=Number($('billboardDuration').value),file=$('billboardImage').files?.[0],paymentRef=$('billboardPaymentRef').value.trim();
+ if(!title||!phone||!file){showNotice('عنوان، تصویر و شماره تماس را تکمیل کن.',true);return;}
+ if(file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){showNotice('تصویر باید JPG، PNG یا WEBP و حداکثر ۵ مگابایت باشد.',true);return;}
+ if(target){try{const u=new URL(target);if(!['http:','https:'].includes(u.protocol))throw 0;}catch(_){showNotice('لینک باید با https:// یا http:// شروع شود.',true);return;}}
+ const btn=$('billboardSubmitBtn');btn.disabled=true;btn.textContent='در حال ارسال...';
+ try{
+  const ext=file.name.split('.').pop().toLowerCase(),path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await db.storage.from('customer-billboards').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
+  const imageUrl=db.storage.from('customer-billboards').getPublicUrl(path).data.publicUrl;
+  const price=Math.round(duration/24)*BILLBOARD_RATE_PER_DAY;
+  const {error}=await db.from('customer_billboards').insert({user_id:currentUser.id,title,description,image_url:imageUrl,contact_phone:phone,target_url:target||null,duration_hours:duration,price_afn:price,payment_reference:paymentRef||null,status:'pending'});
+  if(error)throw error;
+  $('billboardTitle').value='';$('billboardDescription').value='';$('billboardPhone').value='';$('billboardTarget').value='';$('billboardImage').value='';$('billboardPaymentRef').value='';$('billboardDuration').value='24';updateBillboardPrice();
+  showNotice('درخواست تبلیغ ثبت شد و پس از بررسی مدیر نتیجه اعلام می‌شود.');await loadMyBillboards();
+ }catch(err){showNotice('ثبت درخواست ناموفق بود: '+(err.message||err),true);}
+ finally{btn.disabled=false;btn.textContent='ارسال درخواست تبلیغ';}
+}
+async function loadMyBillboards(){
+ const box=$('myBillboards');if(!box)return;
+ if(!currentUser){box.innerHTML='<div class="empty">برای دیدن درخواست‌ها وارد حساب کاربری شو.</div>';return;}
+ const {data,error}=await db.from('customer_billboards').select('id,title,status,price_afn,created_at,expires_at,payment_reference').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
+ if(error){box.innerHTML='<div class="empty">دریافت درخواست‌ها ناموفق بود.</div>';return;}
+ box.innerHTML=(data||[]).map(b=>'<div class="list-row"><div><b>'+esc(b.title)+'</b><div class="muted">'+billboardStatusLabel(b.status)+' · '+Number(b.price_afn).toLocaleString('fa-AF')+' افغانی</div></div><span class="status-pill '+(b.status==='approved'?'':b.status==='rejected'?'off':'pending')+'">'+billboardStatusLabel(b.status)+'</span></div>').join('')||'<div class="empty">هنوز درخواستی ثبت نکرده‌ای.</div>';
+}
+async function loadAdminBillboards(){
+ if(!isAdmin())return;const box=$('adminCustomerBillboards');if(!box)return;box.innerHTML='<div class="empty">در حال دریافت درخواست‌ها...</div>';
+ const {data,error}=await db.from('customer_billboards').select('*').order('created_at',{ascending:false}).limit(100);
+ if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+ box.innerHTML=(data||[]).map(b=>'<div class="billboard-admin-row"><img src="'+esc(b.image_url)+'" alt=""><div><b>'+esc(b.title)+'</b><div class="muted">'+esc(b.contact_phone)+' · '+Number(b.price_afn).toLocaleString('fa-AF')+' افغانی · '+billboardStatusLabel(b.status)+'</div><div class="muted">'+esc(b.description||'بدون توضیح')+'</div><div class="muted">کد پرداخت: '+esc(b.payment_reference||'ثبت نشده')+'</div></div><div class="billboard-admin-actions">'+(b.status!=='approved'?'<button class="btn" onclick="reviewCustomerBillboard('+b.id+',true)">تأیید و انتشار</button>':'<button class="btn light" onclick="reviewCustomerBillboard('+b.id+',false)">غیرفعال‌کردن</button>')+(b.status!=='rejected'?'<button class="btn danger" onclick="rejectCustomerBillboard('+b.id+')">رد درخواست</button>':'')+'</div></div>').join('')||'<div class="empty">درخواستی برای بررسی وجود ندارد.</div>';
+}
+async function reviewCustomerBillboard(id,approve){
+ if(!isAdmin())return;
+ const {data,error:readError}=await db.from('customer_billboards').select('duration_hours').eq('id',id).single();if(readError){showNotice(readError.message,true);return;}
+ const now=new Date(),patch=approve?{status:'approved',starts_at:now.toISOString(),expires_at:new Date(now.getTime()+Number(data.duration_hours)*3600000).toISOString(),reviewed_by:currentUser.id,reviewed_at:now.toISOString()}:{status:'pending',starts_at:null,expires_at:null,reviewed_by:currentUser.id,reviewed_at:now.toISOString()};
+ const {error}=await db.from('customer_billboards').update(patch).eq('id',id);if(error){showNotice(error.message,true);return;}
+ showNotice(approve?'بیلبورد تأیید و منتشر شد.':'بیلبورد غیرفعال شد.');await loadAdminBillboards();await loadCustomerBillboards();
+}
+async function rejectCustomerBillboard(id){
+ if(!isAdmin())return;const {error}=await db.from('customer_billboards').update({status:'rejected',starts_at:null,expires_at:null,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq('id',id);
+ if(error){showNotice(error.message,true);return;}showNotice('درخواست رد شد.');await loadAdminBillboards();
+}
+
 async function loadAdminBanners(){
  const box=$('adminBannersList');if(!box||!isAdmin())return;box.innerHTML='<div class="empty">در حال دریافت بنرها...</div>';
  const {data,error}=await db.from('market_banners').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false});
@@ -1214,7 +1323,7 @@ async function resumeChat(adId,other){
 }
 db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;renderProfile();});
 db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderProfile();if(currentUser){loadMySubscriptions();}if(!currentUser&&$('admin')?.classList.contains('active'))showView('home');});
-initCategories();loadAds();loadMarketBanners();
+initCategories();loadAds();loadMarketBanners();loadCustomerBillboards();
 </script>
 </body>
 </html>
