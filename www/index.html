@@ -710,6 +710,7 @@ function getSellerTrial(){
 }
 async function getSellerEntitlement(){
  if(!currentUser)throw new Error('ابتدا وارد حساب کاربری شوید.');
+ if(isAdmin())return {plan:'admin',label:'مدیر',limit:999,expires_at:null,trialActive:false,trialEndsAt:null};
  const trial=getSellerTrial(),now=new Date().toISOString();
  const {data,error}=await db.from('subscription_payments').select('plan,amount,starts_at,expires_at').eq('user_id',currentUser.id).eq('status','approved').gt('expires_at',now).or('starts_at.is.null,starts_at.lte.'+now).order('expires_at',{ascending:false}).limit(1).maybeSingle();
  if(error)throw new Error('بررسی اشتراک ناموفق بود: '+error.message);
@@ -723,6 +724,9 @@ async function renderSellerTrialStatus(){
  const box=$('sellerTrialStatus');if(!box||!currentUser)return;
  try{
   const entitlement=await getSellerEntitlement();
+  if(entitlement.plan==='admin'){
+   box.innerHTML='<div class="notice">مدیر سیستم هستید؛ محدودیت دوره آزمایشی و اشتراک فروشندگان برای حساب مدیر اعمال نمی‌شود.</div>';return;
+  }
   if(entitlement.plan!=='free'){
    box.innerHTML='<div class="notice">اشتراک '+esc(entitlement.label)+' شما فعال است و تا '+new Date(entitlement.expires_at).toLocaleDateString('fa-AF')+' اعتبار دارد.</div>';return;
   }
