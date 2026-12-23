@@ -620,6 +620,11 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   </form>
   <div id="adminBannersList" class="banner-admin-list"><div class="empty">در حال دریافت بنرها...</div></div>
  </div>
+ <div class="panel" id="adminReviewQueuePanel">
+  <div class="section-head" style="margin-top:0"><h3>صف بررسی مدیر</h3><button class="btn light" onclick="loadAdminReviewQueue()">تازه‌سازی</button></div>
+  <p class="muted">این بخش فقط موارد نیازمند توجه را گزارش می‌کند و هیچ پرداخت، آگهی یا حسابی را خودکار تأیید، رد، حذف یا مسدود نمی‌کند.</p>
+  <div id="adminReviewQueue"><div class="empty">برای دریافت موارد، تازه‌سازی را بزن.</div></div>
+ </div>
  <div class="panel" id="customerBillboardAdminPanel">
   <div class="section-head" style="margin-top:0"><h3>درخواست بیلبوردهای کاربران</h3><button class="btn light" onclick="loadAdminBillboards()">تازه‌سازی</button></div>
   <div class="muted" style="font-size:11px;margin-bottom:8px">فقط تبلیغاتی که مدیر تأیید کند در صفحه اصلی نمایش داده می‌شوند.</div>
@@ -695,18 +700,44 @@ const $=id=>document.getElementById(id);
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function money(v){return v===null||v===''?'توافقی':Number(v).toLocaleString('en-US')+' افغانی';}
 
-// Seller publishing limits: three free ads, then the active 30-day plan limit.
+// Four-day trial from account creation; browsing and buyer features remain free.
+const SELLER_TRIAL_DAYS=4;
+function getSellerTrial(){
+ const createdAt=Date.parse(currentUser?.created_at||'');
+ const startedAt=Number.isFinite(createdAt)?createdAt:0;
+ const endsAt=startedAt+SELLER_TRIAL_DAYS*24*60*60*1000;
+ return {endsAt,active:Date.now()<endsAt};
+}
 async function getSellerEntitlement(){
  if(!currentUser)throw new Error('ابتدا وارد حساب کاربری شوید.');
- const now=new Date().toISOString();
+ if(isAdmin())return {plan:'admin',label:'مدیر',limit:999,expires_at:null,trialActive:false,trialEndsAt:null};
+ const trial=getSellerTrial(),now=new Date().toISOString();
  const {data,error}=await db.from('subscription_payments').select('plan,amount,starts_at,expires_at').eq('user_id',currentUser.id).eq('status','approved').gt('expires_at',now).or('starts_at.is.null,starts_at.lte.'+now).order('expires_at',{ascending:false}).limit(1).maybeSingle();
  if(error)throw new Error('بررسی اشتراک ناموفق بود: '+error.message);
- if(!data)return {plan:'free',label:'رایگان',limit:3,expires_at:null};
- const limits={basic:5,featured:15,pro:50};
- const labels={basic:'بنیادی',featured:'معیاری',pro:'پریمیوم VIP'};
+ if(!data)return {plan:'free',label:trial.active?'دوره آزمایشی':'نیازمند اشتراک',limit:trial.active?3:0,expires_at:null,trialActive:trial.active,trialEndsAt:trial.endsAt};
+ const limits={basic:5,featured:15,pro:50},labels={basic:'بنیادی',featured:'معیاری',pro:'پریمیوم VIP'};
  const limit=limits[data.plan];
- if(!limit)return {plan:'free',label:'رایگان',limit:3,expires_at:null};
- return {plan:data.plan,label:labels[data.plan],limit,expires_at:data.expires_at};
+ if(!limit)return {plan:'free',label:trial.active?'دوره آزمایشی':'نیازمند اشتراک',limit:trial.active?3:0,expires_at:null,trialActive:trial.active,trialEndsAt:trial.endsAt};
+ return {plan:data.plan,label:labels[data.plan],limit,expires_at:data.expires_at,trialActive:false,trialEndsAt:trial.endsAt};
+}
+async function renderSellerTrialStatus(){
+ const box=$('sellerTrialStatus');if(!box||!currentUser)return;
+ try{
+  const entitlement=await getSellerEntitlement();
+  if(entitlement.plan==='admin'){
+   box.innerHTML='<div class="notice">مدیر سیستم هستید؛ محدودیت دوره آزمایشی و اشتراک فروشندگان برای حساب مدیر اعمال نمی‌شود.</div>';return;
+  }
+  if(entitlement.plan!=='free'){
+   box.innerHTML='<div class="notice">اشتراک '+esc(entitlement.label)+' شما فعال است و تا '+new Date(entitlement.expires_at).toLocaleDateString('fa-AF')+' اعتبار دارد.</div>';return;
+  }
+  if(entitlement.trialActive){
+   const hours=Math.ceil((entitlement.trialEndsAt-Date.now())/3600000),days=Math.floor(hours/24),rest=hours%24;
+   const remaining=days?days+' روز و '+rest+' ساعت':hours+' ساعت';
+   box.innerHTML='<div class="notice">🎁 دوره آزمایشی ۴ روزه شما فعال است. زمان باقی‌مانده: <b>'+remaining+'</b>. پس از پایان این مهلت، برای ثبت و ویرایش آگهی باید یکی از اشتراک‌های ماهانه را فعال کنید.</div>';
+  }else{
+   box.innerHTML='<div class="notice error">دوره آزمایشی ۴ روزه شما پایان یافته است. برای ثبت یا ویرایش آگهی، ابتدا اشتراک ماهانه را انتخاب و پس از پرداخت، منتظر تأیید مدیر بمانید. مرور آگهی‌ها و استفاده خریدارانه همچنان رایگان است.</div>';
+  }
+ }catch(err){box.innerHTML='<div class="notice error">وضعیت دوره آزمایشی فعلاً بررسی نشد.</div>';}
 }
 async function checkNewAdAllowance(){
  const entitlement=await getSellerEntitlement();
@@ -714,9 +745,11 @@ async function checkNewAdAllowance(){
  if(error)throw new Error('بررسی تعداد آگهی‌ها ناموفق بود: '+error.message);
  const used=Number(count||0);
  if(used>=entitlement.limit){
-  const message=entitlement.plan==='free'
-   ? `سهمیه رایگان شما (${entitlement.limit} آگهی) تکمیل شده است. برای ثبت آگهی بیشتر، یکی از پلن‌های فروشندگان را فعال کنید.`
-   : `سهمیه پلن ${entitlement.label} شما (${entitlement.limit} آگهی فعال) تکمیل شده است. برای ادامه، پلن خود را ارتقا دهید یا پس از پایان/حذف یکی از آگهی‌های فعال دوباره تلاش کنید.`;
+  const message=entitlement.plan==='free'&&!entitlement.trialActive
+   ? 'دوره آزمایشی ۴ روزه شما پایان یافته است. برای ادامه ثبت آگهی، یکی از اشتراک‌های ماهانه را انتخاب کنید.'
+   : entitlement.plan==='free'
+    ? `سهمیه رایگان دوره آزمایشی شما (${entitlement.limit} آگهی) تکمیل شده است. پس از پایان ۴ روز می‌توانید اشتراک ماهانه بخرید.`
+    : `سهمیه پلن ${entitlement.label} شما (${entitlement.limit} آگهی فعال) تکمیل شده است. برای ادامه، پلن خود را ارتقا دهید یا پس از پایان/حذف یکی از آگهی‌های فعال دوباره تلاش کنید.`;
   throw new Error(message);
  }
  return {used,limit:entitlement.limit,label:entitlement.label};
@@ -736,7 +769,7 @@ function showView(id){
  if(id==='apps')loadApps();
  if(id==='favorites')renderFavorites();
  if(id==='profile')renderProfile();
- if(id==='admin'){loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();loadAdminBusinessPlaces();loadAdminBillboards();}
+ if(id==='admin'){loadAdminReviewQueue();loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();loadAdminBusinessPlaces();loadAdminBillboards();}
  if(id==='home'){loadMarketBanners();loadCustomerBillboards();}
  if(id==='billboardSubmit'){updateBillboardPrice();loadMyBillboards();}
  window.scrollTo({top:0,behavior:'smooth'});
@@ -892,6 +925,8 @@ $('adForm').addEventListener('submit',async e=>{
  const btn=$('saveAdBtn');btn.disabled=true;btn.textContent='در حال ذخیره...';
  try{
   const id=$('editId').value;
+  const entitlement=await getSellerEntitlement();
+  if(entitlement.plan==='free'&&!entitlement.trialActive)throw new Error('دوره آزمایشی ۴ روزه شما پایان یافته است. برای ثبت یا ویرایش آگهی، ابتدا اشتراک ماهانه را فعال کنید.');
   if(!id){const allowance=await checkNewAdAllowance();showNotice(`سهمیه ${allowance.label}: ${allowance.used} از ${allowance.limit} آگهی فعال استفاده شده است.`);}
   const file=$('adImage').files[0];const videoFile=$('adVideo').files[0];let imageUrl=null,videoUpload=null;
   if(file)imageUrl=await uploadImage(file);
@@ -1022,6 +1057,15 @@ function chooseSellerPlan(plan){
 }
 async function submitSubscription(plan,amount){if(!currentUser){showView('profile');showNotice('ابتدا وارد حساب شوید.',true);return;}const method=$('subMethod')?.value,reference=$('subReference')?.value.trim();if(!reference){showNotice('کد تراکنش یا شماره رسید را وارد کنید.',true);return;}const {error}=await db.from('subscription_payments').insert({user_id:currentUser.id,plan,amount:Number(amount),duration_days:30,payment_method:method,transaction_reference:reference,status:'pending'});if(error){showNotice('ارسال درخواست ناموفق بود: '+error.message,true);return;}$('subReference').value='';showNotice('درخواست پرداخت ثبت شد و پس از بررسی مدیر نتیجه اعلام می‌شود.');loadMySubscriptions();}
 async function loadMySubscriptions(){const box=$('mySubscriptions');if(!box||!currentUser)return;const {data,error}=await db.from('subscription_payments').select('plan,amount,payment_method,status,created_at,expires_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(10);if(error){box.innerHTML=`<div class="notice error">${esc(error.message)}</div>`;return;}box.innerHTML='<h4>درخواست‌های من</h4>'+((data||[]).map(x=>`<div class="list-row"><div><b>${esc(x.plan)} · ${x.amount} افغانی</b><div class="muted">${esc(x.payment_method==='hesabpay'?'HesabPay':x.payment_method==='atomapay'?'AtomaPay':x.payment_method==='admin_manual'?'مدیریت':'نامشخص')} · ${new Date(x.created_at).toLocaleDateString('fa-IR')}${x.expires_at?' · اعتبار تا '+new Date(x.expires_at).toLocaleDateString('fa-IR'):''}</div></div><span class="status-pill ${x.status==='pending'?'pending':x.status==='rejected'?'rejected':''}">${x.status==='approved'?'تأییدشده':x.status==='rejected'?'ردشده':x.status==='cancelled'?'لغوشده':'در انتظار'}</span></div>`).join('')||'<div class="muted">هنوز درخواستی ثبت نکرده‌اید.</div>');}
+async function loadAdminReviewQueue(){
+ if(!isAdmin())return;
+ const box=$('adminReviewQueue');if(!box)return;
+ box.innerHTML='<div class="empty">در حال دریافت صف بررسی...</div>';
+ const {data,error}=await db.from('admin_review_queue').select('item_type,item_id,owner_id,status,created_at,reason').order('created_at',{ascending:false}).limit(100);
+ if(error){box.innerHTML='<div class="empty">دریافت صف بررسی ناموفق بود: '+esc(error.message)+'</div>';return;}
+ const labels={ad:'آگهی',subscription_payment:'پرداخت اشتراک',app_submission:'اپلیکیشن',business_place:'مکان تجاری',forex_shop:'صرافی',forex_rate:'نرخ صرافی',customer_billboard:'بیلبورد تبلیغاتی',expired_subscription:'اشتراک منقضی‌شده'};
+ box.innerHTML=(data||[]).map(item=>'<div class="list-row"><div><b>'+esc(labels[item.item_type]||item.item_type)+' #'+esc(item.item_id)+'</b><div class="muted">'+esc(item.reason||'نیازمند بررسی')+'</div><div class="muted">وضعیت: '+esc(item.status||'—')+' · '+(item.created_at?new Date(item.created_at).toLocaleString('fa-AF'):'—')+'</div></div><span class="status-pill pending">بررسی مدیر</span></div>').join('')||'<div class="empty">در حال حاضر موردی در صف بررسی نیست.</div>';
+}
 async function loadAdminPayments(){const box=$('adminPayments');if(!box||!isAdmin())return;const {data,error}=await db.from('subscription_payments').select('*').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(x=>`<div class="list-row"><div><b>${esc(x.plan)} · ${x.amount} افغانی</b><div class="muted">${esc(x.payment_method==='hesabpay'?'HesabPay':x.payment_method==='atomapay'?'AtomaPay':x.payment_method==='admin_manual'?'مدیریت':'نامشخص')} · رسید: ${esc(x.transaction_reference)} · ${new Date(x.created_at).toLocaleDateString('fa-IR')}</div><span class="status-pill ${x.status==='pending'?'pending':x.status==='rejected'?'rejected':''}">${x.status==='approved'?'تأییدشده':x.status==='rejected'?'ردشده':x.status==='cancelled'?'لغوشده':'در انتظار'}</span></div>${x.status==='pending'?`<div class="small-actions"><button class="btn" onclick="reviewPayment(${x.id},true)">تأیید</button><button class="btn danger" onclick="reviewPayment(${x.id},false)">رد</button></div>`:''}</div>`).join('')||'<div class="empty">درخواست اشتراکی ثبت نشده است.</div>';}
 async function reviewPayment(id,approve){if(!isAdmin())return;const now=new Date(),end=new Date(now.getTime()+30*24*60*60*1000);const patch={status:approve?'approved':'rejected',reviewed_at:now.toISOString(),reviewed_by:currentUser.id};if(approve){patch.starts_at=now.toISOString();patch.expires_at=end.toISOString();}const {error}=await db.from('subscription_payments').update(patch).eq('id',id);if(error){showNotice('تغییر وضعیت ناموفق بود: '+error.message,true);return;}showNotice(approve?'اشتراک تأیید شد و ۳۰ روز اعتبار گرفت.':'درخواست پرداخت رد شد.');loadAdminPayments();}
 async function loadAdminApps(){const box=$('adminApps');if(!box||!isAdmin())return;const {data,error}=await db.from('apps').select('*').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(a=>`<div class="list-row"><div><b>${esc(a.title)}</b><div class="muted">${esc(a.category)} · نسخه ${esc(a.version||'—')} · ${a.status==='approved'?'منتشرشده':a.status==='rejected'?'ردشده':'در انتظار بررسی'}</div><a href="${esc(a.file_url)}" target="_blank" rel="noopener">بررسی فایل APK</a></div><div class="small-actions">${a.status!=='approved'?`<button class="btn" onclick="moderateApp(${a.id},'approved')">تأیید</button>`:''}${a.status!=='rejected'?`<button class="btn danger" onclick="moderateApp(${a.id},'rejected')">رد</button>`:''}</div></div>`).join('')||'<div class="empty">اپلیکیشنی برای بررسی وجود ندارد.</div>';}
@@ -1275,11 +1319,11 @@ function renderProfile(){
  $('adminNav')?.classList.toggle('hidden',!isAdmin());
  if(!currentUser){$('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>خوش آمدید</b><p class="muted">برای ثبت آگهی و گفتگو وارد حساب شوید.</p></div>';return;}
  const name=currentUser.user_metadata?.full_name||currentUser.email||currentUser.phone||'کاربر';
- $('profileContent').innerHTML=`<div class="profile-top"><div class="avatar">👤</div><b>${esc(name)}</b><p class="muted">${esc(currentUser.email||currentUser.phone||'')}</p>${isAdmin()?'<span class="status-pill">مدیر سیستم</span>':''}</div><div class="list-row"><span>آگهی‌های من</span><b>${allAds.filter(a=>a.owner_id===currentUser.id).length}</b></div><div class="panel" style="margin-top:12px;text-align:right"><h3 style="margin:0 0 7px;font-size:22px">پلن‌های فروشندگان</h3><div class="muted">پلن خود را انتخاب کنید و از امکانات بیشتر برای معرفی تجارت‌تان بهره‌مند شوید.</div><div class="plan-intro">🛡️ تجارت خود را ثبت کنید؛ پس از تأیید تیم ما، می‌توانید آگهی‌های خود را منتشر کنید.</div><div class="seller-plans">
+ $('profileContent').innerHTML=`<div class="profile-top"><div class="avatar">👤</div><b>${esc(name)}</b><p class="muted">${esc(currentUser.email||currentUser.phone||'')}</p>${isAdmin()?'<span class="status-pill">مدیر سیستم</span>':''}</div><div class="list-row"><span>آگهی‌های من</span><b>${allAds.filter(a=>a.owner_id===currentUser.id).length}</b></div><div class="panel" style="margin-top:12px;text-align:right"><h3 style="margin:0 0 7px;font-size:22px">پلن‌های فروشندگان</h3><div class="muted">پلن خود را انتخاب کنید و از امکانات بیشتر برای معرفی تجارت‌تان بهره‌مند شوید.</div><div class="plan-intro">🛡️ تجارت خود را ثبت کنید؛ پس از تأیید تیم ما، می‌توانید آگهی‌های خود را منتشر کنید.</div><div id="sellerTrialStatus"></div><div class="seller-plans">
  <div class="seller-plan basic"><h4>بنیادی</h4><div class="price-line"><span class="price">۱۵۰</span><span class="currency">افغانی / در ماه</span></div><ul><li>دسترسی نامحدود برای یک ماه</li><li>تا ۵ آگهی در ماه</li><li>پروفایل تجارت</li><li>صندوق پیام</li></ul><button class="plan-select-btn" onclick="chooseSellerPlan('basic')">انتخاب پلن</button></div>
  <div class="seller-plan standard"><span class="plan-ribbon">مشهورترین</span><h4>معیاری</h4><div class="price-line"><span class="price">۲۰۰</span><span class="currency">افغانی / در ماه</span></div><ul><li>دسترسی نامحدود برای یک ماه</li><li>تا ۱۵ آگهی در ماه</li><li>۳ آگهی ویژه</li><li>اولویت در نتایج جستجو</li></ul><button class="plan-select-btn" onclick="chooseSellerPlan('featured')">انتخاب پلن</button></div>
  <div class="seller-plan vip"><span class="plan-ribbon">مشهورترین</span><h4>پریمیوم VIP</h4><div class="price-line"><span class="price">۲۵۰</span><span class="currency">افغانی / در ماه</span></div><ul><li>دسترسی نامحدود برای یک ماه</li><li>تا ۵۰ آگهی در ماه</li><li>۱۰ آگهی ویژه</li><li>نمایش در بالای فهرست</li><li>پشتیبانی با اولویت</li></ul><button class="plan-select-btn" onclick="chooseSellerPlan('pro')">انتخاب پلن</button></div>
- </div><div id="sellerPaymentBox"></div><div id="mySubscriptions"></div></div>${isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':''}<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>`;loadMySubscriptions();
+ </div><div id="sellerPaymentBox"></div><div id="mySubscriptions"></div></div>${isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':''}<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>`;loadMySubscriptions();renderSellerTrialStatus();
 }
 async function logout(){await db.auth.signOut();currentUser=null;renderProfile();showNotice('از حساب خارج شدید.');showView('home');}
 async function startChat(adId){
