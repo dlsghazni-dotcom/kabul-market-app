@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#17243b">
 <title>کابل مارکت | بازار آنلاین کابل</title>
+<link id="appFavicon" rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d7ad55'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%23123c2e'%3Eک%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" id="appAppleIcon" href="">
+
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
@@ -16,7 +19,8 @@ button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 header{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 12px #0002}
 .brand{display:flex;align-items:center;gap:10px}.brand-icon{width:42px;height:42px;border-radius:12px;background:var(--gold);color:var(--green);display:grid;place-items:center;font-size:23px;font-weight:900}
-.brand h1{font-size:18px;margin:0}.brand small{display:block;color:#d6e3dc;font-size:11px}
+.brand-icon img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.brand h1{font-size:18px;margin:0}.brand small{display:block;color:#d6e3dc;font-size:11px}
+.app-icon-admin-preview{width:88px;height:88px;object-fit:cover;border-radius:20px;border:1px solid var(--line);background:#f2f3f1;display:block}.app-icon-admin-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.app-icon-admin-row .muted{max-width:420px}
 .header-actions{display:flex;gap:8px}.round{width:39px;height:39px;border:0;border-radius:50%;background:#ffffff1b;color:#fff;font-size:19px}
 main{max-width:850px;margin:auto}.view{display:none;padding:14px}.view.active{display:block}
 .search-wrap{display:flex;gap:7px;background:#fff;border:1px solid var(--line);padding:6px;border-radius:13px;margin:2px 0 14px}
@@ -416,7 +420,7 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
 </head>
 <body>
 <header>
- <div class="brand"><div class="brand-icon">ک</div><div><h1>کابل مارکت</h1><small>بازار آنلاین کابل</small></div></div>
+ <div class="brand"><div class="brand-icon" id="brandIcon">ک</div><div><h1>کابل مارکت</h1><small>بازار آنلاین کابل</small></div></div>
  <div class="header-actions"><button class="round" onclick="showView('favorites')" title="علاقه‌مندی‌ها">♡</button><button class="round" onclick="showView('profile')" title="حساب کاربری">👤</button></div>
 </header>
 <main>
@@ -605,6 +609,19 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
   <div class="admin-stat"><span class="muted">غیرفعال</span><b id="adminInactive">—</b></div>
   <div class="admin-stat"><span class="muted">آگهی‌های من</span><b id="adminMine">—</b></div>
  </div>
+ <div class="panel" id="appIconAdminPanel">
+  <div class="section-head" style="margin-top:0"><h3>تغییر آیکون کابل مارکت</h3><button class="btn light" onclick="loadAppBranding()">تازه‌سازی</button></div>
+  <div class="app-icon-admin-row">
+   <img id="adminAppIconPreview" class="app-icon-admin-preview" alt="پیش‌نمایش آیکون فعلی کابل مارکت">
+   <div class="muted">تصویر مربعی و باکیفیت انتخاب کن؛ PNG، JPG یا WEBP تا ۲ مگابایت. تصویر داخل اپ فوراً به‌روز می‌شود. آیکون نصب‌شده روی گوشی در APK بعدی تغییر خواهد کرد.</div>
+  </div>
+  <form onsubmit="saveAppIcon(event)" style="display:grid;gap:9px;margin-top:12px">
+   <label for="appIconFile">انتخاب تصویر جدید آیکون</label>
+   <input id="appIconFile" type="file" accept="image/png,image/jpeg,image/webp" required>
+   <button class="btn" id="appIconSaveBtn" type="submit">ذخیره آیکون جدید</button>
+  </form>
+  <div id="appIconStatus" class="muted" style="margin-top:8px">آیکون فعلی در حال دریافت است...</div>
+ </div>
  <div class="panel" id="bannerAdminPanel">
   <div class="section-head" style="margin-top:0"><h3>مدیریت تابلوهای تبلیغاتی</h3><button class="btn light" onclick="loadAdminBanners()">تازه‌سازی</button></div>
   <form class="banner-admin-form" onsubmit="saveMarketBanner(event)">
@@ -769,7 +786,7 @@ function showView(id){
  if(id==='apps')loadApps();
  if(id==='favorites')renderFavorites();
  if(id==='profile')renderProfile();
- if(id==='admin'){loadAdminReviewQueue();loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();loadAdminBusinessPlaces();loadAdminBillboards();}
+ if(id==='admin'){loadAppBranding();loadAdminReviewQueue();loadAdminAds();loadAdminPayments();loadAdminApps();loadAdminBanners();loadAdminUsers();loadAdminBusinessPlaces();loadAdminBillboards();}
  if(id==='home'){loadMarketBanners();loadCustomerBillboards();}
  if(id==='billboardSubmit'){updateBillboardPrice();loadMyBillboards();}
  window.scrollTo({top:0,behavior:'smooth'});
@@ -1161,6 +1178,42 @@ async function rejectCustomerBillboard(id){
  if(error){showNotice(error.message,true);return;}showNotice('درخواست رد شد.');await loadAdminBillboards();
 }
 
+let currentAppIconUrl='';
+function setAppIcon(url){
+ const safe=typeof url==='string'&&/^https:\/\//i.test(url)?url:'';
+ const brand=$('brandIcon'),favicon=$('appFavicon'),apple=$('appAppleIcon');
+ if(brand)brand.innerHTML=safe?'<img src="'+esc(safe)+'" alt="آیکون کابل مارکت">':'ک';
+ if(favicon&&safe)favicon.href=safe;
+ if(apple&&safe)apple.href=safe;
+}
+async function loadAppBranding(){
+ const {data,error}=await db.from('app_branding').select('icon_url,updated_at').eq('id',true).maybeSingle();
+ const preview=$('adminAppIconPreview'),status=$('appIconStatus');
+ if(error){if(status)status.textContent='دریافت آیکون ناموفق بود: '+error.message;return;}
+ currentAppIconUrl=data?.icon_url||'';
+ setAppIcon(currentAppIconUrl);
+ if(preview){preview.src=currentAppIconUrl||'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" rx="20" fill="%23d7ad55"/%3E%3Ctext x="50" y="70" font-size="68" text-anchor="middle" fill="%23123c2e"%3Eک%3C/text%3E%3C/svg%3E';}
+ if(status)status.textContent=currentAppIconUrl?'آیکون فعلی کابل مارکت بارگذاری شد.':'هنوز تصویر اختصاصی انتخاب نشده؛ آیکون پیش‌فرض نمایش داده می‌شود.';
+}
+async function saveAppIcon(event){
+ event.preventDefault();if(!isAdmin()){showNotice('فقط مدیر می‌تواند آیکون را تغییر دهد.',true);return;}
+ const file=$('appIconFile').files?.[0],btn=$('appIconSaveBtn');
+ if(!file){showNotice('ابتدا تصویر آیکون را انتخاب کن.',true);return;}
+ if(file.size>2*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type)){showNotice('تصویر باید PNG، JPG یا WEBP و حداکثر ۲ مگابایت باشد.',true);return;}
+ btn.disabled=true;btn.textContent='در حال بارگذاری...';
+ try{
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path='icon/app-icon.'+ext;
+  const {error:uploadError}=await db.storage.from('app-branding').upload(path,file,{contentType:file.type,upsert:true});
+  if(uploadError)throw uploadError;
+  const url=db.storage.from('app-branding').getPublicUrl(path).data.publicUrl+'?v='+Date.now();
+  const {error:saveError}=await db.from('app_branding').upsert({id:true,icon_url:url,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'id'});
+  if(saveError)throw saveError;
+  $('appIconFile').value='';await loadAppBranding();
+  showNotice('آیکون کابل مارکت با موفقیت تغییر کرد. برای تغییر آیکون نصب‌شده روی گوشی، APK جدید باید ساخته شود.');
+ }catch(err){showNotice('تغییر آیکون انجام نشد: '+(err.message||err),true);}
+ finally{btn.disabled=false;btn.textContent='ذخیره آیکون جدید';}
+}
 async function loadAdminBanners(){
  const box=$('adminBannersList');if(!box||!isAdmin())return;box.innerHTML='<div class="empty">در حال دریافت بنرها...</div>';
  const {data,error}=await db.from('market_banners').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false});
@@ -1367,7 +1420,7 @@ async function resumeChat(adId,other){
 }
 db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;renderProfile();});
 db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderProfile();if(currentUser){loadMySubscriptions();}if(!currentUser&&$('admin')?.classList.contains('active'))showView('home');});
-initCategories();loadAds();loadMarketBanners();loadCustomerBillboards();
+initCategories();loadAds();loadMarketBanners();loadCustomerBillboards();loadAppBranding();
 </script>
 </body>
 </html>
