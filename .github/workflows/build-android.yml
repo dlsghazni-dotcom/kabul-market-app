@@ -29,6 +29,9 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Apply latest admin-selected app icon
+        run: node scripts/sync-android-icon.mjs
+
       - name: Sync web app
         run: npx cap sync android
 
