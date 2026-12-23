@@ -704,7 +704,7 @@ function money(v){return v===null||v===''?'توافقی':Number(v).toLocaleStrin
 const SELLER_TRIAL_DAYS=4;
 function getSellerTrial(){
  const createdAt=Date.parse(currentUser?.created_at||'');
- const startedAt=Number.isFinite(createdAt)?createdAt:Date.now();
+ const startedAt=Number.isFinite(createdAt)?createdAt:0;
  const endsAt=startedAt+SELLER_TRIAL_DAYS*24*60*60*1000;
  return {endsAt,active:Date.now()<endsAt};
 }
@@ -1059,7 +1059,7 @@ async function loadAdminReviewQueue(){
  box.innerHTML='<div class="empty">در حال دریافت صف بررسی...</div>';
  const {data,error}=await db.from('admin_review_queue').select('item_type,item_id,owner_id,status,created_at,reason').order('created_at',{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="empty">دریافت صف بررسی ناموفق بود: '+esc(error.message)+'</div>';return;}
- const labels={ad:'آگهی',subscription_payment:'پرداخت اشتراک',app:'اپلیکیشن',business_place:'مکان تجاری',forex_shop:'صرافی',forex_rate:'نرخ صرافی',customer_billboard:'بیلبورد تبلیغاتی',user_subscription:'اشتراک کاربر'};
+ const labels={ad:'آگهی',subscription_payment:'پرداخت اشتراک',app_submission:'اپلیکیشن',business_place:'مکان تجاری',forex_shop:'صرافی',forex_rate:'نرخ صرافی',customer_billboard:'بیلبورد تبلیغاتی',expired_subscription:'اشتراک منقضی‌شده'};
  box.innerHTML=(data||[]).map(item=>'<div class="list-row"><div><b>'+esc(labels[item.item_type]||item.item_type)+' #'+esc(item.item_id)+'</b><div class="muted">'+esc(item.reason||'نیازمند بررسی')+'</div><div class="muted">وضعیت: '+esc(item.status||'—')+' · '+(item.created_at?new Date(item.created_at).toLocaleString('fa-AF'):'—')+'</div></div><span class="status-pill pending">بررسی مدیر</span></div>').join('')||'<div class="empty">در حال حاضر موردی در صف بررسی نیست.</div>';
 }
 async function loadAdminPayments(){const box=$('adminPayments');if(!box||!isAdmin())return;const {data,error}=await db.from('subscription_payments').select('*').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(x=>`<div class="list-row"><div><b>${esc(x.plan)} · ${x.amount} افغانی</b><div class="muted">${esc(x.payment_method==='hesabpay'?'HesabPay':x.payment_method==='atomapay'?'AtomaPay':x.payment_method==='admin_manual'?'مدیریت':'نامشخص')} · رسید: ${esc(x.transaction_reference)} · ${new Date(x.created_at).toLocaleDateString('fa-IR')}</div><span class="status-pill ${x.status==='pending'?'pending':x.status==='rejected'?'rejected':''}">${x.status==='approved'?'تأییدشده':x.status==='rejected'?'ردشده':x.status==='cancelled'?'لغوشده':'در انتظار'}</span></div>${x.status==='pending'?`<div class="small-actions"><button class="btn" onclick="reviewPayment(${x.id},true)">تأیید</button><button class="btn danger" onclick="reviewPayment(${x.id},false)">رد</button></div>`:''}</div>`).join('')||'<div class="empty">درخواست اشتراکی ثبت نشده است.</div>';}
