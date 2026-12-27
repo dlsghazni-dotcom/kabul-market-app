@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#17243b">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>کابل مارکت | بازار آنلاین کابل</title>
 <link id="appFavicon" rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d7ad55'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%23123c2e'%3Eک%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="appAppleIcon" href="">
@@ -1457,5 +1460,6 @@ function renderProfile(){
 }
 
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}</script>
 </body>
 </html>
