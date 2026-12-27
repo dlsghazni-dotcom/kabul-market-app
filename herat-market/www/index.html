@@ -689,6 +689,7 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
 
 <script>
+const MARKET_CITY='هرات';
 const SUPABASE_URL='https://hvdarhswoytdmryqugtk.supabase.co';
 const SUPABASE_KEY='sb_publishable_ythFZ_28e4Urf6mmkhoAxQ_d0M64a2f';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -758,7 +759,7 @@ async function renderSellerTrialStatus(){
 }
 async function checkNewAdAllowance(){
  const entitlement=await getSellerEntitlement();
- const {count,error}=await db.from('ads').select('id',{count:'exact',head:true}).eq('owner_id',currentUser.id).eq('status','active');
+ const {count,error}=await db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('owner_id',currentUser.id).eq('status','active');
  if(error)throw new Error('بررسی تعداد آگهی‌ها ناموفق بود: '+error.message);
  const used=Number(count||0);
  if(used>=entitlement.limit){
@@ -796,7 +797,7 @@ const businessKindNames={restaurant:'رستورانت',cafe:'کافه',hotel:'ه
 async function loadBusinessPlaces(){
  const box=$('businessPlacesList');if(!box)return;
  box.innerHTML='<div class="empty">در حال دریافت مکان‌ها...</div>';
- let q=db.from('business_places').select('*').eq('status','active').order('created_at',{ascending:false});
+ let q=db.from('business_places').select('*').eq('city',MARKET_CITY).eq('status','active').order('created_at',{ascending:false});
  if(businessPlaceKind!=='all')q=q.eq('kind',businessPlaceKind);
  const {data,error}=await q.limit(100);
  if(error){box.innerHTML='<div class="empty">دریافت اطلاعات ناموفق بود. لطفاً دوباره تلاش کنید.</div>';return;}
@@ -812,7 +813,7 @@ async function submitBusinessPlace(e){
  if(!currentUser){showNotice('برای ثبت مکان ابتدا وارد حساب کاربری شوید.',true);showView('profile');return;}
  const btn=$('bpSubmitBtn');btn.disabled=true;btn.textContent='در حال ارسال...';
  const payload={owner_id:currentUser.id,kind:$('bpKind').value,name:$('bpName').value.trim(),description:$('bpDescription').value.trim(),address:$('bpAddress').value.trim(),district:$('bpDistrict').value,phone:$('bpPhone').value.trim(),price_info:$('bpPrice').value.trim(),status:'pending'};
- const {error}=await db.from('business_places').insert(payload);
+ const {error}=await db.from('business_places').insert({...payload,city:MARKET_CITY});
  btn.disabled=false;btn.textContent='ارسال برای بررسی مدیر';
  if(error){showNotice('ثبت مکان انجام نشد: '+error.message,true);return;}
  $('businessPlaceForm').reset();showNotice('درخواست شما ثبت شد و پس از تأیید مدیر نمایش داده می‌شود.');showView('businessDirectory');
@@ -820,12 +821,12 @@ async function submitBusinessPlace(e){
 async function loadAdminBusinessPlaces(){
  const box=$('adminBusinessPlaces');if(!box)return;
  box.innerHTML='<div class="empty">در حال دریافت درخواست‌ها...</div>';
- const {data,error}=await db.from('business_places').select('*').eq('status','pending').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('business_places').select('*').eq('city',MARKET_CITY).eq('status','pending').order('created_at',{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="empty">دریافت درخواست‌ها ناموفق بود: '+esc(error.message)+'</div>';return;}
  box.innerHTML=(data||[]).length?(data||[]).map(p=>'<div class="list-row" style="align-items:flex-start"><div style="flex:1"><b>'+esc(p.name)+'</b><div class="muted">'+esc(businessKindNames[p.kind]||'')+' · '+esc(p.district)+'</div><div class="muted">'+esc(p.address)+' · '+esc(p.phone)+'</div><div class="muted">'+esc(p.description)+'</div></div><div class="small-actions"><button class="btn" onclick="moderateBusinessPlace(\''+p.id+'\',\'active\')">تأیید</button><button class="btn danger" onclick="moderateBusinessPlace(\''+p.id+'\',\'rejected\')">رد</button></div></div>').join(''):'<div class="empty">درخواست تأییدنشده‌ای وجود ندارد.</div>';
 }
 async function moderateBusinessPlace(id,status){
- const {error}=await db.from('business_places').update({status}).eq('id',id);
+ const {error}=await db.from('business_places').update({status}).eq('city',MARKET_CITY).eq('id',id);
  if(error){showNotice('تغییر وضعیت ناموفق بود: '+error.message,true);return;}
  showNotice(status==='active'?'مکان تأیید و منتشر شد.':'درخواست رد شد.');loadAdminBusinessPlaces();
 }
@@ -839,7 +840,7 @@ async function loadForexMarket(){
  if(!fiat||!crypto)return;
  fiat.innerHTML='<div class="empty">در حال دریافت نرخ‌ها...</div>';
  crypto.innerHTML='<div class="empty">در حال دریافت نرخ‌ها...</div>';
- const {data,error}=await db.from('market_rates').select('asset_code,asset_name,asset_type,rate,quote_currency,source,updated_at').eq('is_published',true).order('asset_type').order('asset_name');
+ const {data,error}=await db.from('city_market_rates').select('asset_code,asset_name,asset_type,rate,quote_currency,source,updated_at').eq('city',MARKET_CITY).eq('is_published',true).order('asset_type').order('asset_name');
  if(error){
   const msg='<div class="empty">دریافت نرخ‌ها ناموفق بود. لطفاً دوباره تلاش کن.</div>';
   fiat.innerHTML=msg;crypto.innerHTML=msg;return;
@@ -853,7 +854,7 @@ async function loadAdminMarketRates(){
  if(!isAdmin())return;
  const box=$('adminMarketRatesList');if(!box)return;
  box.innerHTML='<div class="empty">در حال دریافت نرخ‌های ثبت‌شده...</div>';
- const {data,error}=await db.from('market_rates').select('*').order('asset_type').order('asset_name');
+ const {data,error}=await db.from('city_market_rates').select('*').eq('city',MARKET_CITY).order('asset_type').order('asset_name');
  if(error){box.innerHTML='<div class="empty">دریافت نرخ‌ها ناموفق بود: '+esc(error.message)+'</div>';return;}
  box.innerHTML=(data||[]).length?data.map(r=>'<div class="list-row"><div><b>'+esc(r.asset_name)+'</b><div class="muted">'+formatMarketRate(r.rate)+' '+(r.quote_currency==='AFN'?'افغانی':'دالر')+' · '+esc(r.source)+'</div><div class="muted">'+new Date(r.updated_at).toLocaleString('fa-AF')+'</div></div><span class="status-pill">'+(r.is_published?'منتشرشده':'پیش‌نویس')+'</span></div>').join(''):'<div class="empty">هنوز نرخ ثبت نشده است.</div>';
 }
@@ -873,7 +874,7 @@ function chooseCategory(name){
 }
 function clearCategory(){activeCategory='';$('adsHeading').textContent='آخرین آگهی‌ها';$('searchInput').value='';renderAds();}
 async function loadAds(){
- const {data,error}=await db.from('ads').select('*').eq('status','active').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('ads').select('*').eq('city',MARKET_CITY).eq('status','active').order('created_at',{ascending:false}).limit(100);
  if(error){$('adsGrid').innerHTML='<div class="empty">دریافت آگهی‌ها ناموفق بود: '+esc(error.message)+'</div>';return;}
  allAds=data||[];renderAds();
 }
@@ -965,14 +966,14 @@ function editAd(id){
 function resetAdForm(){$('adForm').reset();$('editId').value='';$('formTitle').textContent='ثبت آگهی جدید';$('saveAdBtn').textContent='ثبت آگهی';$('saveAdBtn').nextElementSibling.classList.add('hidden');}
 async function deleteAd(id){
  if(!confirm('آیا از حذف این آگهی مطمئن هستید؟'))return;
- const {error}=await db.from('ads').delete().eq('id',id).eq('owner_id',currentUser.id);
+ const {error}=await db.from('ads').delete().eq('city',MARKET_CITY).eq('id',id).eq('owner_id',currentUser.id);
  if(error){showNotice(error.message,true);return;}
  closeModal();await loadAds();showNotice('آگهی حذف شد.');
 }
 async function loadVideos(){
  const box=$('videoFeed');if(!box)return;
  box.innerHTML='<div class="video-empty">در حال دریافت ویدئوها...</div>';
- const {data,error}=await db.from('ads').select('id,title,description,video_url,created_at,owner_id,phone,district,category').eq('status','active').not('video_url','is',null).order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('ads').select('id,title,description,video_url,created_at,owner_id,phone,district,category').eq('city',MARKET_CITY).eq('status','active').not('video_url','is',null).order('created_at',{ascending:false}).limit(100);
  if(error){box.innerHTML=`<div class="video-empty">دریافت ویدئوها ناموفق بود: ${esc(error.message)}</div>`;return;}
  const rows=data||[];
  if(!rows.length){box.innerHTML=`<div class="video-empty"><div style="font-size:44px">🎬</div><b>هنوز ویدئویی منتشر نشده است</b><p>اولین فروشنده‌ای باش که ویدئوی خود را در هرات مارکت منتشر می‌کند.</p><button class="btn gold" onclick="showView('add')">＋ ثبت آگهی و ویدئو</button></div>`;return;}
@@ -1094,7 +1095,7 @@ const DEFAULT_MARKET_BANNERS = `
  <div class="promo-banner promo-three"><b>کسب‌وکار خود را معرفی کن</b><span>دیده‌شدن بیشتر</span><i>🛍️</i></div>`;
 async function loadMarketBanners(){
  const box=$('marketBanners');if(!box)return;
- const {data,error}=await db.from('market_banners').select('id,title,subtitle,image_url,target_url,sort_order').eq('is_active',true).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(3);
+ const {data,error}=await db.from('market_banners').select('id,title,subtitle,image_url,target_url,sort_order').eq('city',MARKET_CITY).eq('is_active',true).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(3);
  if(error||!data?.length){box.innerHTML=DEFAULT_MARKET_BANNERS;return;}
  box.innerHTML=data.map(b=>`<a class="market-promo" href="${esc(b.target_url||'#')}" ${b.target_url?'target="_blank" rel="noopener noreferrer"':''} onclick="if(!this.getAttribute('href')||this.getAttribute('href')==='#')event.preventDefault()"><img src="${esc(b.image_url)}" alt="${esc(b.title)}"><div class="market-promo-copy"><b>${esc(b.title)}</b><span>${esc(b.subtitle||'')}</span></div></a>`).join('');
 }
@@ -1114,8 +1115,8 @@ async function saveMarketBanner(event){
   if(file){const ext=file.name.split('.').pop().toLowerCase();const path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from('market-banners').upload(path,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;imageUrl=db.storage.from('market-banners').getPublicUrl(path).data.publicUrl;}
   const patch={title,subtitle,target_url:target,sort_order:Number($('bannerOrder').value)||0,is_active:$('bannerActive').checked,updated_at:new Date().toISOString()};
   if(imageUrl)patch.image_url=imageUrl;
-  if(id){const {error}=await db.from('market_banners').update(patch).eq('id',id);if(error)throw error;}
-  else{if(!imageUrl)throw new Error('برای بنر جدید حتماً تصویر انتخاب کن.');patch.created_by=currentUser.id;const {error}=await db.from('market_banners').insert(patch);if(error)throw error;}
+  if(id){const {error}=await db.from('market_banners').update({...patch,city:MARKET_CITY}).eq('city',MARKET_CITY).eq('id',id);if(error)throw error;}
+  else{if(!imageUrl)throw new Error('برای بنر جدید حتماً تصویر انتخاب کن.');patch.created_by=currentUser.id;const {error}=await db.from('market_banners').insert({...patch,city:MARKET_CITY});if(error)throw error;}
   resetBannerForm();await loadAdminBanners();await loadMarketBanners();showNotice(id?'بنر ویرایش شد.':'بنر جدید اضافه شد.');
  }catch(err){showNotice('ذخیره بنر انجام نشد: '+(err.message||err),true);}
  finally{btn.disabled=false;if($('bannerSaveBtn'))$('bannerSaveBtn').textContent='ذخیره بنر';}
@@ -1129,7 +1130,7 @@ function updateBillboardPrice(){
 function billboardStatusLabel(status){return status==='approved'?'تأییدشده':status==='rejected'?'ردشده':'در انتظار بررسی';}
 async function loadCustomerBillboards(){
  const box=$('customerBillboards');if(!box)return;
- const {data,error}=await db.from('customer_billboards').select('id,title,description,image_url,contact_phone,target_url,expires_at').eq('status','approved').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(12);
+ const {data,error}=await db.from('customer_billboards').select('id,title,description,image_url,contact_phone,target_url,expires_at').eq('city',MARKET_CITY).eq('status','approved').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(12);
  if(error){box.innerHTML='<div class="billboard-empty">دریافت تبلیغات فعلاً ممکن نیست.</div>';return;}
  box.innerHTML=(data||[]).length?data.map(b=>{const safeTarget=b.target_url&&/^https?:\/\//i.test(b.target_url)?b.target_url:'';return '<a class="customer-billboard" href="'+(safeTarget?esc(safeTarget):'tel:'+esc(b.contact_phone))+'" '+(safeTarget?'target="_blank" rel="noopener noreferrer"':'')+'><img src="'+esc(b.image_url)+'" alt="'+esc(b.title)+'"><div class="customer-billboard-copy"><span class="billboard-label">✦ تبلیغ کاربران</span><b>'+esc(b.title)+'</b><span>'+esc(b.description||'برای معلومات بیشتر تماس بگیرید')+'</span><span class="billboard-cta">تماس با تبلیغ‌دهنده</span></div></a>';}).join(''):'<div class="billboard-empty">هنوز بیلبورد تأییدشده‌ای ثبت نشده است. اولین تبلیغ را ثبت کن!</div>';
 }
@@ -1145,7 +1146,7 @@ async function submitCustomerBillboard(event){
   const ext=file.name.split('.').pop().toLowerCase(),path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
   const {error:uploadError}=await db.storage.from('customer-billboards').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
   const imageUrl=db.storage.from('customer-billboards').getPublicUrl(path).data.publicUrl;
-  const {error}=await db.from('customer_billboards').insert({user_id:currentUser.id,title,description,image_url:imageUrl,contact_phone:phone,target_url:target||null,duration_hours:duration,price_afn:0,payment_reference:null,status:'pending'});
+  const {error}=await db.from('customer_billboards').insert({user_id:currentUser.id,title,description,image_url:imageUrl,contact_phone:phone,target_url:target||null,duration_hours:duration,price_afn:0,payment_reference:null,status:'pending',city:MARKET_CITY});
   if(error)throw error;
   $('billboardTitle').value='';$('billboardDescription').value='';$('billboardPhone').value='';$('billboardTarget').value='';$('billboardImage').value='';$('billboardDuration').value='24';updateBillboardPrice();
   showNotice('تبلیغ رایگان ثبت شد و پس از بررسی مدیر نمایش داده می‌شود.');await loadMyBillboards();
@@ -1155,25 +1156,25 @@ async function submitCustomerBillboard(event){
 async function loadMyBillboards(){
  const box=$('myBillboards');if(!box)return;
  if(!currentUser){box.innerHTML='<div class="empty">برای دیدن درخواست‌ها وارد حساب کاربری شو.</div>';return;}
- const {data,error}=await db.from('customer_billboards').select('id,title,status,price_afn,created_at,expires_at,payment_reference').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
+ const {data,error}=await db.from('customer_billboards').select('id,title,status,price_afn,created_at,expires_at,payment_reference').eq('city',MARKET_CITY).eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
  if(error){box.innerHTML='<div class="empty">دریافت درخواست‌ها ناموفق بود.</div>';return;}
  box.innerHTML=(data||[]).map(b=>'<div class="list-row"><div><b>'+esc(b.title)+'</b><div class="muted">'+billboardStatusLabel(b.status)+' · '+Number(b.price_afn).toLocaleString('fa-AF')+' افغانی</div></div><span class="status-pill '+(b.status==='approved'?'':b.status==='rejected'?'off':'pending')+'">'+billboardStatusLabel(b.status)+'</span></div>').join('')||'<div class="empty">هنوز درخواستی ثبت نکرده‌ای.</div>';
 }
 async function loadAdminBillboards(){
  if(!isAdmin())return;const box=$('adminCustomerBillboards');if(!box)return;box.innerHTML='<div class="empty">در حال دریافت درخواست‌ها...</div>';
- const {data,error}=await db.from('customer_billboards').select('*').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('customer_billboards').select('*').eq('city',MARKET_CITY).order('created_at',{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
  box.innerHTML=(data||[]).map(b=>'<div class="billboard-admin-row"><img src="'+esc(b.image_url)+'" alt=""><div><b>'+esc(b.title)+'</b><div class="muted">'+esc(b.contact_phone)+' · '+Number(b.price_afn).toLocaleString('fa-AF')+' افغانی · '+billboardStatusLabel(b.status)+'</div><div class="muted">'+esc(b.description||'بدون توضیح')+'</div><div class="muted">کد پرداخت: '+esc(b.payment_reference||'ثبت نشده')+'</div></div><div class="billboard-admin-actions">'+(b.status!=='approved'?'<button class="btn" onclick="reviewCustomerBillboard('+b.id+',true)">تأیید و انتشار</button>':'<button class="btn light" onclick="reviewCustomerBillboard('+b.id+',false)">غیرفعال‌کردن</button>')+(b.status!=='rejected'?'<button class="btn danger" onclick="rejectCustomerBillboard('+b.id+')">رد درخواست</button>':'')+'</div></div>').join('')||'<div class="empty">درخواستی برای بررسی وجود ندارد.</div>';
 }
 async function reviewCustomerBillboard(id,approve){
  if(!isAdmin())return;
- const {data,error:readError}=await db.from('customer_billboards').select('duration_hours').eq('id',id).single();if(readError){showNotice(readError.message,true);return;}
+ const {data,error:readError}=await db.from('customer_billboards').select('duration_hours').eq('city',MARKET_CITY).eq('id',id).single();if(readError){showNotice(readError.message,true);return;}
  const now=new Date(),patch=approve?{status:'approved',starts_at:now.toISOString(),expires_at:new Date(now.getTime()+Number(data.duration_hours)*3600000).toISOString(),reviewed_by:currentUser.id,reviewed_at:now.toISOString()}:{status:'pending',starts_at:null,expires_at:null,reviewed_by:currentUser.id,reviewed_at:now.toISOString()};
- const {error}=await db.from('customer_billboards').update(patch).eq('id',id);if(error){showNotice(error.message,true);return;}
+ const {error}=await db.from('customer_billboards').update(patch).eq('city',MARKET_CITY).eq('id',id);if(error){showNotice(error.message,true);return;}
  showNotice(approve?'بیلبورد تأیید و منتشر شد.':'بیلبورد غیرفعال شد.');await loadAdminBillboards();await loadCustomerBillboards();
 }
 async function rejectCustomerBillboard(id){
- if(!isAdmin())return;const {error}=await db.from('customer_billboards').update({status:'rejected',starts_at:null,expires_at:null,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq('id',id);
+ if(!isAdmin())return;const {error}=await db.from('customer_billboards').update({status:'rejected',starts_at:null,expires_at:null,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq('city',MARKET_CITY).eq('id',id);
  if(error){showNotice(error.message,true);return;}showNotice('درخواست رد شد.');await loadAdminBillboards();
 }
 
@@ -1215,17 +1216,17 @@ async function saveAppIcon(event){
 }
 async function loadAdminBanners(){
  const box=$('adminBannersList');if(!box||!isAdmin())return;box.innerHTML='<div class="empty">در حال دریافت بنرها...</div>';
- const {data,error}=await db.from('market_banners').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false});
+ const {data,error}=await db.from('market_banners').select('*').eq('city',MARKET_CITY).order('sort_order',{ascending:true}).order('created_at',{ascending:false});
  if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
  box.innerHTML=(data||[]).map(b=>`<div class="banner-admin-item"><img src="${esc(b.image_url)}" alt=""><div><b>${esc(b.title)}</b><div class="muted">${esc(b.subtitle||'بدون توضیح')} · ترتیب ${b.sort_order}</div><span class="status-pill ${b.is_active?'':'off'}">${b.is_active?'فعال':'غیرفعال'}</span></div><div class="actions"><button class="btn light" onclick="editMarketBanner(${b.id})">ویرایش</button><button class="btn" onclick="toggleMarketBanner(${b.id},${!b.is_active})">${b.is_active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button class="btn danger" onclick="deleteMarketBanner(${b.id})">حذف</button></div></div>`).join('')||'<div class="empty">هنوز بنری اضافه نکرده‌ای.</div>';
 }
 async function editMarketBanner(id){
- if(!isAdmin())return;const {data,error}=await db.from('market_banners').select('*').eq('id',id).single();if(error){showNotice(error.message,true);return;}
+ if(!isAdmin())return;const {data,error}=await db.from('market_banners').select('*').eq('city',MARKET_CITY).eq('id',id).single();if(error){showNotice(error.message,true);return;}
  $('bannerEditId').value=data.id;$('bannerTitle').value=data.title;$('bannerSubtitle').value=data.subtitle||'';$('bannerTarget').value=data.target_url||'';$('bannerOrder').value=data.sort_order||0;$('bannerActive').checked=data.is_active;$('bannerImage').value='';$('bannerSaveBtn').textContent='ذخیره تغییرات';
  $('bannerAdminPanel').scrollIntoView({behavior:'smooth',block:'start'});showNotice('اطلاعات بنر برای ویرایش آماده شد. اگر تصویر را تغییر نمی‌دهی، تصویر جدید انتخاب نکن.');
 }
-async function toggleMarketBanner(id,active){if(!isAdmin())return;const {error}=await db.from('market_banners').update({is_active:active,updated_at:new Date().toISOString()}).eq('id',id);if(error){showNotice(error.message,true);return;}await loadAdminBanners();await loadMarketBanners();showNotice(active?'بنر فعال شد.':'بنر غیرفعال شد.');}
-async function deleteMarketBanner(id){if(!isAdmin()||!confirm('این بنر حذف شود؟'))return;const {error}=await db.from('market_banners').delete().eq('id',id);if(error){showNotice(error.message,true);return;}await loadAdminBanners();await loadMarketBanners();showNotice('بنر حذف شد.');}
+async function toggleMarketBanner(id,active){if(!isAdmin())return;const {error}=await db.from('market_banners').update({is_active:active,updated_at:new Date().toISOString()}).eq('city',MARKET_CITY).eq('id',id);if(error){showNotice(error.message,true);return;}await loadAdminBanners();await loadMarketBanners();showNotice(active?'بنر فعال شد.':'بنر غیرفعال شد.');}
+async function deleteMarketBanner(id){if(!isAdmin()||!confirm('این بنر حذف شود؟'))return;const {error}=await db.from('market_banners').delete().eq('city',MARKET_CITY).eq('id',id);if(error){showNotice(error.message,true);return;}await loadAdminBanners();await loadMarketBanners();showNotice('بنر حذف شد.');}
 
 let adminUsers=[];
 async function loadAdminUsers(){
@@ -1316,11 +1317,11 @@ async function loadAdminAds(){
  if(!isAdmin())return;
  const list=$('adminAdsList');if(list)list.innerHTML='<div class="empty">در حال دریافت اطلاعات...</div>';
  const [adsResult,totalResult,activeResult,inactiveResult,mineResult]=await Promise.all([
-  db.from('ads').select('*').order('created_at',{ascending:false}).limit(300),
-  db.from('ads').select('id',{count:'exact',head:true}),
-  db.from('ads').select('id',{count:'exact',head:true}).eq('status','active'),
-  db.from('ads').select('id',{count:'exact',head:true}).neq('status','active'),
-  db.from('ads').select('id',{count:'exact',head:true}).eq('owner_id',currentUser.id)
+  db.from('ads').select('*').eq('city',MARKET_CITY).order('created_at',{ascending:false}).limit(300),
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY),
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('status','active'),
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).neq('status','active'),
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('owner_id',currentUser.id)
  ]);
  if(adsResult.error){if(list)list.innerHTML='<div class="empty">دریافت آگهی‌ها ناموفق بود: '+esc(adsResult.error.message)+'</div>';return;}
  const rows=adsResult.data||[];
@@ -1338,13 +1339,13 @@ function renderAdminAds(){
 }
 async function adminToggleAd(id,status){
  if(!isAdmin())return;
- const {error}=await db.from('ads').update({status}).eq('id',id);
+ const {error}=await db.from('ads').update({status}).eq('city',MARKET_CITY).eq('id',id);
  if(error){showNotice('تغییر وضعیت انجام نشد: '+error.message,true);return;}
  await loadAdminAds();await loadAds();showNotice(status==='active'?'آگهی فعال شد.':'آگهی غیرفعال شد.');
 }
 async function adminDeleteAd(id){
  if(!isAdmin()||!confirm('آیا مطمئن هستید که این آگهی برای همیشه حذف شود؟'))return;
- const {error}=await db.from('ads').delete().eq('id',id);
+ const {error}=await db.from('ads').delete().eq('city',MARKET_CITY).eq('id',id);
  if(error){showNotice('حذف آگهی انجام نشد: '+error.message,true);return;}
  await loadAdminAds();await loadAds();showNotice('آگهی حذف شد.');
 }
