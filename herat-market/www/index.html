@@ -1393,20 +1393,20 @@ async function openChat(){
 async function loadChatMessages(){
  const box=$('chatMessages');if(!box||!chatAd||!currentUser)return;
  const uid=currentUser.id,other=chatOther,adid=chatAd.id;
- const {data,error}=await db.from('messages').select('*').eq('ad_id',adid).or(`and(sender_id.eq.${uid},receiver_id.eq.${other}),and(sender_id.eq.${other},receiver_id.eq.${uid})`).order('created_at',{ascending:true});
+ const {data,error}=await db.from('messages').select('*').eq('ad_id',adid).eq('city',MARKET_CITY).or(`and(sender_id.eq.${uid},receiver_id.eq.${other}),and(sender_id.eq.${other},receiver_id.eq.${uid})`).order('created_at',{ascending:true});
  if(error){box.textContent='خطا در دریافت پیام‌ها: '+error.message;return;}
  box.innerHTML=(data||[]).map(m=>`<div class="msg ${m.sender_id===uid?'mine':''}">${esc(m.content)}<div class="muted">${new Date(m.created_at).toLocaleString('fa-IR')}</div></div>`).join('')||'<div class="empty">هنوز پیامی نیست. اولین پیام را بفرستید.</div>';
  box.scrollTop=box.scrollHeight;
 }
 async function sendMessage(){
  const input=$('chatInput'),content=input?.value.trim();if(!content)return;
- const {error}=await db.from('messages').insert({ad_id:chatAd.id,sender_id:currentUser.id,receiver_id:chatOther,content});
+ const {error}=await db.from('messages').insert({ad_id:chatAd.id,city:MARKET_CITY,sender_id:currentUser.id,receiver_id:chatOther,content});
  if(error){showNotice(error.message,true);return;}
  input.value='';await loadChatMessages();
 }
 async function loadConversations(){
  const box=$('conversationList');if(!currentUser){box.innerHTML='<div class="empty">برای دیدن پیام‌ها ابتدا وارد حساب شوید.</div>';return;}
- const {data,error}=await db.from('messages').select('*').or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('messages').select('*').eq('city',MARKET_CITY).or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`).order('created_at',{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
  const unique=new Map();
  (data||[]).forEach(m=>{const other=m.sender_id===currentUser.id?m.receiver_id:m.sender_id;const key=m.ad_id+'_'+other;if(!unique.has(key))unique.set(key,{...m,other});});
