@@ -759,7 +759,7 @@ async function renderSellerTrialStatus(){
 }
 async function checkNewAdAllowance(){
  const entitlement=await getSellerEntitlement();
- const {count,error}=await db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('owner_id',currentUser.id).eq('status','active');
+ const {count,error}=await db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('city',MARKET_CITY).eq('owner_id',currentUser.id).eq('status','active');
  if(error)throw new Error('بررسی تعداد آگهی‌ها ناموفق بود: '+error.message);
  const used=Number(count||0);
  if(used>=entitlement.limit){
@@ -912,7 +912,7 @@ async function toggleAdFeatured(id,enable){
  const ad=allAds.find(a=>String(a.id)===String(id));
  if(!ad||ad.owner_id!==currentUser?.id)return;
  if(enable&&!confirm('این آگهی به‌عنوان آگهی ویژه نمایش داده شود؟'))return;
- const {error}=await db.from('ads').update({is_featured:!!enable}).eq('id',id).eq('owner_id',currentUser.id);
+ const {error}=await db.from('ads').update({is_featured:!!enable}).eq('city',MARKET_CITY).eq('id',id).eq('owner_id',currentUser.id);
  if(error){showNotice(error.message||'تغییر وضعیت آگهی ویژه ناموفق بود.',true);return;}
  showNotice(enable?'آگهی شما ویژه شد و در بالای فهرست نمایش داده می‌شود.':'ویژه بودن آگهی لغو شد.');
  closeModal();await loadAds();
@@ -952,7 +952,7 @@ $('adForm').addEventListener('submit',async e=>{
   const payload={title:$('adTitle').value.trim(),description:$('adDescription').value.trim(),price:$('adPrice').value?Number($('adPrice').value):null,category:$('adCategory').value,location:'هرات',city:'هرات',district:$('adDistrict').value,phone:$('adPhone').value.trim(),status:'active'};
   if(!payload.title||!payload.category)throw new Error('عنوان و دسته‌بندی را وارد کنید.');
   let result;
-  if(id){if(imageUrl)payload.image_url=imageUrl;if(videoUpload){payload.video_url=videoUpload.url;payload.video_path=videoUpload.path;}result=await db.from('ads').update(payload).eq('id',id).eq('owner_id',currentUser.id);}
+  if(id){if(imageUrl)payload.image_url=imageUrl;if(videoUpload){payload.video_url=videoUpload.url;payload.video_path=videoUpload.path;}result=await db.from('ads').update(payload).eq('city',MARKET_CITY).eq('id',id).eq('owner_id',currentUser.id);}
   else{payload.owner_id=currentUser.id;if(imageUrl)payload.image_url=imageUrl;if(videoUpload){payload.video_url=videoUpload.url;payload.video_path=videoUpload.path;}result=await db.from('ads').insert(payload);}
   if(result.error)throw result.error;
   resetAdForm();await loadAds();await loadVideos();showView('home');showNotice(id?'آگهی ویرایش شد.':'آگهی با موفقیت ثبت شد.');
@@ -1034,7 +1034,7 @@ $('appForm').addEventListener('submit',async e=>{
  try{
   const uploaded=await uploadApk($('appFile').files[0],percent=>{btn.textContent=`در حال آپلود ${percent}٪...`;});
   btn.textContent='ثبت اطلاعات اپلیکیشن...';
-  const {error}=await db.from('apps').insert({owner_id:currentUser.id,title:$('appTitle').value.trim(),description:$('appDescription').value.trim(),version:$('appVersion').value.trim(),category:$('appCategory').value,file_url:uploaded.url,file_path:uploaded.path,status:'pending'});
+  const {error}=await db.from('apps').insert({owner_id:currentUser.id,city:MARKET_CITY,title:$('appTitle').value.trim(),description:$('appDescription').value.trim(),version:$('appVersion').value.trim(),category:$('appCategory').value,file_url:uploaded.url,file_path:uploaded.path,status:'pending'});
   if(error)throw error;
   $('appForm').reset();showNotice('اپلیکیشن ارسال شد و پس از بررسی مدیر منتشر می‌شود.');await loadApps();
  }catch(err){showNotice(err.message||'آپلود اپلیکیشن ناموفق بود.',true);}
@@ -1042,7 +1042,7 @@ $('appForm').addEventListener('submit',async e=>{
 });
 async function loadApps(){
  const box=$('appsGrid');if(!box)return;box.innerHTML='<div class="empty">در حال دریافت اپلیکیشن‌ها...</div>';
- const {data,error}=await db.from('apps').select('id,title,description,version,category,file_url,downloads,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('apps').select('id,title,description,version,category,file_url,downloads,created_at').eq('city',MARKET_CITY).eq('status','approved').order('created_at',{ascending:false}).limit(100);
  if(error){box.innerHTML=`<div class="empty">دریافت اپلیکیشن‌ها ناموفق بود: ${esc(error.message)}</div>`;return;}
  const rows=data||[];if(!rows.length){box.innerHTML='<div class="empty">هنوز اپلیکیشن تأییدشده‌ای منتشر نشده است.</div>';return;}
  const ids=rows.map(a=>a.id);const {data:reviews,error:reviewError}=await db.from('app_reviews').select('id,app_id,user_id,rating,comment,created_at').in('app_id',ids).order('created_at',{ascending:false});
@@ -1086,8 +1086,8 @@ async function loadAdminReviewQueue(){
 }
 async function loadAdminPayments(){const box=$('adminPayments');if(!box||!isAdmin())return;const {data,error}=await db.from('subscription_payments').select('*').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(x=>`<div class="list-row"><div><b>${esc(x.plan)} · ${x.amount} افغانی</b><div class="muted">${esc(x.payment_method==='hesabpay'?'HesabPay':x.payment_method==='atomapay'?'AtomaPay':x.payment_method==='admin_manual'?'مدیریت':'نامشخص')} · رسید: ${esc(x.transaction_reference)} · ${new Date(x.created_at).toLocaleDateString('fa-IR')}</div><span class="status-pill ${x.status==='pending'?'pending':x.status==='rejected'?'rejected':''}">${x.status==='approved'?'تأییدشده':x.status==='rejected'?'ردشده':x.status==='cancelled'?'لغوشده':'در انتظار'}</span></div>${x.status==='pending'?`<div class="small-actions"><button class="btn" onclick="reviewPayment(${x.id},true)">تأیید</button><button class="btn danger" onclick="reviewPayment(${x.id},false)">رد</button></div>`:''}</div>`).join('')||'<div class="empty">درخواست اشتراکی ثبت نشده است.</div>';}
 async function reviewPayment(id,approve){if(!isAdmin())return;const now=new Date(),end=new Date(now.getTime()+30*24*60*60*1000);const patch={status:approve?'approved':'rejected',reviewed_at:now.toISOString(),reviewed_by:currentUser.id};if(approve){patch.starts_at=now.toISOString();patch.expires_at=end.toISOString();}const {error}=await db.from('subscription_payments').update(patch).eq('id',id);if(error){showNotice('تغییر وضعیت ناموفق بود: '+error.message,true);return;}showNotice(approve?'اشتراک تأیید شد و ۳۰ روز اعتبار گرفت.':'درخواست پرداخت رد شد.');loadAdminPayments();}
-async function loadAdminApps(){const box=$('adminApps');if(!box||!isAdmin())return;const {data,error}=await db.from('apps').select('*').order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(a=>`<div class="list-row"><div><b>${esc(a.title)}</b><div class="muted">${esc(a.category)} · نسخه ${esc(a.version||'—')} · ${a.status==='approved'?'منتشرشده':a.status==='rejected'?'ردشده':'در انتظار بررسی'}</div><a href="${esc(a.file_url)}" target="_blank" rel="noopener">بررسی فایل APK</a></div><div class="small-actions">${a.status!=='approved'?`<button class="btn" onclick="moderateApp(${a.id},'approved')">تأیید</button>`:''}${a.status!=='rejected'?`<button class="btn danger" onclick="moderateApp(${a.id},'rejected')">رد</button>`:''}</div></div>`).join('')||'<div class="empty">اپلیکیشنی برای بررسی وجود ندارد.</div>';}
-async function moderateApp(id,status){if(!isAdmin())return;const {error}=await db.from('apps').update({status}).eq('id',id);if(error){showNotice(error.message,true);return;}showNotice(status==='approved'?'اپلیکیشن منتشر شد.':'اپلیکیشن رد شد.');loadAdminApps();loadApps();}
+async function loadAdminApps(){const box=$('adminApps');if(!box||!isAdmin())return;const {data,error}=await db.from('apps').select('*').eq('city',MARKET_CITY).order('created_at',{ascending:false}).limit(100);if(error){box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(a=>`<div class="list-row"><div><b>${esc(a.title)}</b><div class="muted">${esc(a.category)} · نسخه ${esc(a.version||'—')} · ${a.status==='approved'?'منتشرشده':a.status==='rejected'?'ردشده':'در انتظار بررسی'}</div><a href="${esc(a.file_url)}" target="_blank" rel="noopener">بررسی فایل APK</a></div><div class="small-actions">${a.status!=='approved'?`<button class="btn" onclick="moderateApp(${a.id},'approved')">تأیید</button>`:''}${a.status!=='rejected'?`<button class="btn danger" onclick="moderateApp(${a.id},'rejected')">رد</button>`:''}</div></div>`).join('')||'<div class="empty">اپلیکیشنی برای بررسی وجود ندارد.</div>';}
+async function moderateApp(id,status){if(!isAdmin())return;const {error}=await db.from('apps').update({status}).eq('city',MARKET_CITY).eq('id',id);if(error){showNotice(error.message,true);return;}showNotice(status==='approved'?'اپلیکیشن منتشر شد.':'اپلیکیشن رد شد.');loadAdminApps();loadApps();}
 
 const DEFAULT_MARKET_BANNERS = `
  <div class="promo-banner promo-one"><b>خانه و ملک خود را پیدا کن</b><span>آگهی‌های تازه در هرات</span><i>🏡</i></div>
@@ -1318,10 +1318,10 @@ async function loadAdminAds(){
  const list=$('adminAdsList');if(list)list.innerHTML='<div class="empty">در حال دریافت اطلاعات...</div>';
  const [adsResult,totalResult,activeResult,inactiveResult,mineResult]=await Promise.all([
   db.from('ads').select('*').eq('city',MARKET_CITY).order('created_at',{ascending:false}).limit(300),
-  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY),
-  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('status','active'),
-  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).neq('status','active'),
-  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('owner_id',currentUser.id)
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('city',MARKET_CITY),
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('city',MARKET_CITY).eq('status','active'),
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('city',MARKET_CITY).neq('status','active'),
+  db.from('ads').select('id',{count:'exact',head:true}).eq('city',MARKET_CITY).eq('city',MARKET_CITY).eq('owner_id',currentUser.id)
  ]);
  if(adsResult.error){if(list)list.innerHTML='<div class="empty">دریافت آگهی‌ها ناموفق بود: '+esc(adsResult.error.message)+'</div>';return;}
  const rows=adsResult.data||[];
@@ -1454,7 +1454,7 @@ function renderProfile(){
   return;
  }
  const name=currentUser.user_metadata?.full_name||currentUser.email||currentUser.phone||'کاربر';
- $('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>'+esc(name)+'</b><p class="muted">'+esc(currentUser.email||currentUser.phone||'')+'</p>'+(isAdmin()?'<span class="status-pill">مدیر سیستم</span>':'')+'</div><div class="list-row"><span>آگهی‌های من</span><b>'+allAds.filter(a=>a.owner_id===currentUser.id).length+'</b></div><div class="notice" style="margin-top:12px">🎉 هرات مارکت و هرات مارکت کاملاً رایگان هستند. ثبت‌نام، ثبت آگهی، ویدیو، پیام‌ها و تبلیغات هیچ هزینه‌ای ندارند و اشتراک ماهانه وجود ندارد.</div>'+(isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':'')+'<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>';
+ $('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>'+esc(name)+'</b><p class="muted">'+esc(currentUser.email||currentUser.phone||'')+'</p>'+(isAdmin()?'<span class="status-pill">مدیر سیستم</span>':'')+'</div><div class="list-row"><span>آگهی‌های من</span><b>'+allAds.filter(a=>a.owner_id===currentUser.id).length+'</b></div><div class="notice" style="margin-top:12px">🎉 هرات مارکت کاملاً رایگان هستند. ثبت‌نام، ثبت آگهی، ویدیو، پیام‌ها و تبلیغات هیچ هزینه‌ای ندارند و اشتراک ماهانه وجود ندارد.</div>'+(isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':'')+'<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>';
 }
 
 </script>
