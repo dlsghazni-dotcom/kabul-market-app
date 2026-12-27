@@ -8,7 +8,7 @@ const keyMatch = html.match(/const SUPABASE_KEY='([^']+)'/);
 if (!urlMatch || !keyMatch) throw new Error("Supabase public app configuration was not found.");
 
 const response = await fetch(
-  urlMatch[1] + "/rest/v1/app_branding?select=icon_url&id=eq.true",
+  urlMatch[1] + "/rest/v1/city_app_branding?select=icon_url&city=eq.%DA%A9%D8%A7%D8%A8%D9%84",
   { headers: { apikey: keyMatch[1], Authorization: "Bearer " + keyMatch[1] } }
 );
 if (!response.ok) throw new Error("Could not read app icon settings: HTTP " + response.status);
