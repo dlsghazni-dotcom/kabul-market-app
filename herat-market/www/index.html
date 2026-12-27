@@ -1187,7 +1187,7 @@ function setAppIcon(url){
  if(apple&&safe)apple.href=safe;
 }
 async function loadAppBranding(){
- const {data,error}=await db.from('app_branding').select('icon_url,updated_at').eq('id',true).maybeSingle();
+ const {data,error}=await db.from('city_app_branding').select('icon_url,updated_at').eq('city',MARKET_CITY).maybeSingle();
  const preview=$('adminAppIconPreview'),status=$('appIconStatus');
  if(error){if(status)status.textContent='دریافت آیکون ناموفق بود: '+error.message;return;}
  currentAppIconUrl=data?.icon_url||'';
@@ -1207,7 +1207,7 @@ async function saveAppIcon(event){
   const {error:uploadError}=await db.storage.from('app-branding').upload(path,file,{contentType:file.type,upsert:true});
   if(uploadError)throw uploadError;
   const url=db.storage.from('app-branding').getPublicUrl(path).data.publicUrl+'?v='+Date.now();
-  const {error:saveError}=await db.from('app_branding').upsert({id:true,icon_url:url,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'id'});
+  const {error:saveError}=await db.from('city_app_branding').upsert({city:MARKET_CITY,icon_url:url,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'city'});
   if(saveError)throw saveError;
   $('appIconFile').value='';await loadAppBranding();
   showNotice('آیکون هرات مارکت با موفقیت تغییر کرد. برای تغییر آیکون نصب‌شده روی گوشی، APK جدید باید ساخته شود.');
