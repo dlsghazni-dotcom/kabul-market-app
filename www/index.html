@@ -480,8 +480,7 @@ input,textarea,select{border-color:#e2e8f0;border-radius:14px}input:focus,textar
    <label for="billboardPhone">شماره تماس</label><input id="billboardPhone" type="tel" maxlength="40" placeholder="شماره تماس برای مشتریان" required>
    <label for="billboardTarget">لینک واتساپ یا وب‌سایت (اختیاری)</label><input id="billboardTarget" type="url" maxlength="1000" placeholder="https://...">
    <label for="billboardDuration">مدت نمایش</label><select id="billboardDuration" onchange="updateBillboardPrice()"><option value="24">۲۴ ساعت</option><option value="72">۳ روز</option><option value="168">۷ روز</option></select>
-   <div id="billboardPrice" class="billboard-price">هزینه درخواست: ۳۰ افغانی برای ۲۴ ساعت. پرداخت و انتشار پس از بررسی مدیر انجام می‌شود.</div>
-   <label for="billboardPaymentRef">کد تراکنش پرداخت (در صورت پرداخت)</label><input id="billboardPaymentRef" maxlength="120" placeholder="کد تراکنش یا شماره پیگیری">
+   <div id="billboardPrice" class="billboard-price">ثبت و نمایش بیلبورد تبلیغاتی کاملاً رایگان است؛ انتشار پس از بررسی مدیر انجام می‌شود.</div>
    <button class="btn full" id="billboardSubmitBtn" type="submit">ارسال درخواست تبلیغ</button>
   </form>
  </div>
@@ -1121,7 +1120,7 @@ async function saveMarketBanner(event){
  finally{btn.disabled=false;if($('bannerSaveBtn'))$('bannerSaveBtn').textContent='ذخیره بنر';}
 }
 
-const BILLBOARD_RATE_PER_DAY=30;
+const BILLBOARD_RATE_PER_DAY=0;
 function updateBillboardPrice(){
  const hours=Number($('billboardDuration')?.value||24),days=hours/24,price=days*BILLBOARD_RATE_PER_DAY;
  const box=$('billboardPrice');if(box)box.textContent='هزینه درخواست: '+price.toLocaleString('fa-AF')+' افغانی برای '+(days===1?'۲۴ ساعت':days+' روز')+'. پرداخت و انتشار پس از بررسی مدیر انجام می‌شود.';
@@ -1136,7 +1135,7 @@ async function loadCustomerBillboards(){
 async function submitCustomerBillboard(event){
  event.preventDefault();
  if(!currentUser){showNotice('برای ثبت تبلیغ ابتدا وارد حساب کاربری شو.',true);showView('profile');return;}
- const title=$('billboardTitle').value.trim(),description=$('billboardDescription').value.trim(),phone=$('billboardPhone').value.trim(),target=$('billboardTarget').value.trim(),duration=Number($('billboardDuration').value),file=$('billboardImage').files?.[0],paymentRef=$('billboardPaymentRef').value.trim();
+ const title=$('billboardTitle').value.trim(),description=$('billboardDescription').value.trim(),phone=$('billboardPhone').value.trim(),target=$('billboardTarget').value.trim(),duration=Number($('billboardDuration').value),file=$('billboardImage').files?.[0];
  if(!title||!phone||!file){showNotice('عنوان، تصویر و شماره تماس را تکمیل کن.',true);return;}
  if(file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){showNotice('تصویر باید JPG، PNG یا WEBP و حداکثر ۵ مگابایت باشد.',true);return;}
  if(target){try{const u=new URL(target);if(!['http:','https:'].includes(u.protocol))throw 0;}catch(_){showNotice('لینک باید با https:// یا http:// شروع شود.',true);return;}}
@@ -1145,11 +1144,10 @@ async function submitCustomerBillboard(event){
   const ext=file.name.split('.').pop().toLowerCase(),path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
   const {error:uploadError}=await db.storage.from('customer-billboards').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
   const imageUrl=db.storage.from('customer-billboards').getPublicUrl(path).data.publicUrl;
-  const price=Math.round(duration/24)*BILLBOARD_RATE_PER_DAY;
-  const {error}=await db.from('customer_billboards').insert({user_id:currentUser.id,title,description,image_url:imageUrl,contact_phone:phone,target_url:target||null,duration_hours:duration,price_afn:price,payment_reference:paymentRef||null,status:'pending'});
+  const {error}=await db.from('customer_billboards').insert({user_id:currentUser.id,title,description,image_url:imageUrl,contact_phone:phone,target_url:target||null,duration_hours:duration,price_afn:0,payment_reference:null,status:'pending'});
   if(error)throw error;
-  $('billboardTitle').value='';$('billboardDescription').value='';$('billboardPhone').value='';$('billboardTarget').value='';$('billboardImage').value='';$('billboardPaymentRef').value='';$('billboardDuration').value='24';updateBillboardPrice();
-  showNotice('درخواست تبلیغ ثبت شد و پس از بررسی مدیر نتیجه اعلام می‌شود.');await loadMyBillboards();
+  $('billboardTitle').value='';$('billboardDescription').value='';$('billboardPhone').value='';$('billboardTarget').value='';$('billboardImage').value='';$('billboardDuration').value='24';updateBillboardPrice();
+  showNotice('تبلیغ رایگان ثبت شد و پس از بررسی مدیر نمایش داده می‌شود.');await loadMyBillboards();
  }catch(err){showNotice('ثبت درخواست ناموفق بود: '+(err.message||err),true);}
  finally{btn.disabled=false;btn.textContent='ارسال درخواست تبلیغ';}
 }
@@ -1421,6 +1419,42 @@ async function resumeChat(adId,other){
 db.auth.getSession().then(({data})=>{currentUser=data.session?.user||null;renderProfile();});
 db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderProfile();if(currentUser){loadMySubscriptions();}if(!currentUser&&$('admin')?.classList.contains('active'))showView('home');});
 initCategories();loadAds();loadMarketBanners();loadCustomerBillboards();loadAppBranding();
+
+/* KABUL + HERAT MARKET: permanently free launch policy */
+async function getSellerEntitlement(){
+ if(!currentUser)throw new Error('ابتدا وارد حساب کاربری شوید.');
+ return {plan:isAdmin()?'admin':'free',label:'رایگان',limit:Number.MAX_SAFE_INTEGER,expires_at:null,trialActive:false,trialEndsAt:null};
+}
+function renderSellerTrialStatus(){
+ const box=$('sellerTrialStatus');
+ if(box)box.innerHTML='<div class="notice">🎉 کابل مارکت کاملاً رایگان است. ثبت‌نام، ثبت و ویرایش آگهی و استفاده از تمام امکانات بدون اشتراک و محدودیت زمانی انجام می‌شود.</div>';
+}
+async function checkNewAdAllowance(){
+ if(!currentUser)throw new Error('ابتدا وارد حساب کاربری شوید.');
+ return {used:0,limit:'نامحدود',label:'رایگان'};
+}
+function chooseSellerPlan(){showNotice('تمام امکانات بازار رایگان است و نیازی به انتخاب پلن یا پرداخت ندارید.');}
+async function submitSubscription(){showNotice('اشتراک و پرداخت در کابل مارکت غیرفعال است؛ استفاده کاملاً رایگان می‌باشد.');}
+async function loadMySubscriptions(){const box=$('mySubscriptions');if(box)box.remove();}
+function adminManageSubscription(){showNotice('مدیریت اشتراک غیرفعال است؛ تمام کاربران رایگان هستند.');}
+async function adminApplySellerPlan(){showNotice('اشتراک پولی غیرفعال است؛ همه کاربران رایگان هستند.');}
+async function adminSubscriptionAction(){showNotice('عملیات اشتراک غیرفعال است؛ همه کاربران رایگان هستند.');}
+async function adminSubscriptionExpiry(){showNotice('اشتراک پولی غیرفعال است.');}
+async function loadAdminPayments(){const box=$('adminPayments');if(box)box.closest('.panel')?.remove();}
+function updateBillboardPrice(){
+ const box=$('billboardPrice');
+ if(box)box.textContent='ثبت و نمایش بیلبورد تبلیغاتی کاملاً رایگان است؛ انتشار پس از بررسی مدیر انجام می‌شود.';
+}
+function renderProfile(){
+ $('adminNav')?.classList.toggle('hidden',!isAdmin());
+ if(!currentUser){
+  $('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>خوش آمدید</b><p class="muted">برای ثبت آگهی و گفتگو وارد حساب شوید.</p></div>';
+  return;
+ }
+ const name=currentUser.user_metadata?.full_name||currentUser.email||currentUser.phone||'کاربر';
+ $('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>'+esc(name)+'</b><p class="muted">'+esc(currentUser.email||currentUser.phone||'')+'</p>'+(isAdmin()?'<span class="status-pill">مدیر سیستم</span>':'')+'</div><div class="list-row"><span>آگهی‌های من</span><b>'+allAds.filter(a=>a.owner_id===currentUser.id).length+'</b></div><div class="notice" style="margin-top:12px">🎉 کابل مارکت و هرات مارکت کاملاً رایگان هستند. ثبت‌نام، ثبت آگهی، ویدیو، پیام‌ها و تبلیغات هیچ هزینه‌ای ندارند و اشتراک ماهانه وجود ندارد.</div>'+(isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':'')+'<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>';
+}
+
 </script>
 </body>
 </html>
