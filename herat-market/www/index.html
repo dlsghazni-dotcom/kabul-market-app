@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#17243b">
+<meta name="theme-color" content="#103b2d">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>هرات مارکت | بازار آنلاین هرات</title>
 <link id="appFavicon" rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d7ad55'/%3E%3Ctext x='32' y='45' font-size='42' text-anchor='middle' fill='%23123c2e'%3Eک%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="appAppleIcon" href="">
@@ -1455,6 +1456,9 @@ function renderProfile(){
  $('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>'+esc(name)+'</b><p class="muted">'+esc(currentUser.email||currentUser.phone||'')+'</p>'+(isAdmin()?'<span class="status-pill">مدیر سیستم</span>':'')+'</div><div class="list-row"><span>آگهی‌های من</span><b>'+allAds.filter(a=>a.owner_id===currentUser.id).length+'</b></div><div class="notice" style="margin-top:12px">🎉 هرات مارکت و هرات مارکت کاملاً رایگان هستند. ثبت‌نام، ثبت آگهی، ویدیو، پیام‌ها و تبلیغات هیچ هزینه‌ای ندارند و اشتراک ماهانه وجود ندارد.</div>'+(isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':'')+'<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>';
 }
 
+</script>
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {})); }
 </script>
 </body>
 </html>
