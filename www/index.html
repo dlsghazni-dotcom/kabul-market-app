@@ -1427,7 +1427,7 @@ initCategories();loadAds();loadMarketBanners();loadCustomerBillboards();loadAppB
 /* KABUL + HERAT MARKET: permanently free launch policy */
 async function getSellerEntitlement(){
  if(!currentUser)throw new Error('ابتدا وارد حساب کاربری شوید.');
- return {plan:isAdmin()?'admin':'free',label:'رایگان',limit:Number.MAX_SAFE_INTEGER,expires_at:null,trialActive:false,trialEndsAt:null};
+ return {plan:isAdmin()?'admin':'free',label:'رایگان',limit:Number.MAX_SAFE_INTEGER,expires_at:null,trialActive:true,trialEndsAt:null};
 }
 function renderSellerTrialStatus(){
  const box=$('sellerTrialStatus');
