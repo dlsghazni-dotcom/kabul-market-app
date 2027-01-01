@@ -1454,7 +1454,7 @@ function renderProfile(){
   return;
  }
  const name=currentUser.user_metadata?.full_name||currentUser.email||currentUser.phone||'کاربر';
- $('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>'+esc(name)+'</b><p class="muted">'+esc(currentUser.email||currentUser.phone||'')+'</p>'+(isAdmin()?'<span class="status-pill">مدیر سیستم</span>':'')+'</div><div class="list-row"><span>آگهی‌های من</span><b>'+allAds.filter(a=>a.owner_id===currentUser.id).length+'</b></div><div class="notice" style="margin-top:12px">🎉 هرات مارکت کاملاً رایگان هستند. ثبت‌نام، ثبت آگهی، ویدیو، پیام‌ها و تبلیغات هیچ هزینه‌ای ندارند و اشتراک ماهانه وجود ندارد.</div>'+(isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':'')+'<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>';
+ $('profileContent').innerHTML='<div class="profile-top"><div class="avatar">👤</div><b>'+esc(name)+'</b><p class="muted">'+esc(currentUser.email||currentUser.phone||'')+'</p>'+(isAdmin()?'<span class="status-pill">مدیر سیستم</span>':'')+'</div><div class="list-row"><span>آگهی‌های من</span><b>'+allAds.filter(a=>a.owner_id===currentUser.id).length+'</b></div><div class="notice" style="margin-top:12px">🎉 هرات مارکت کاملاً رایگان است. ثبت‌نام، ثبت آگهی، ویدیو، پیام‌ها و تبلیغات هیچ هزینه‌ای ندارند؛ هیچ اشتراک ماهانه یا پرداخت اجباری وجود ندارد.</div>'+(isAdmin()?'<button class="btn gold full" style="margin-top:12px" onclick="showView(\'admin\')">ورود به پنل مدیریت</button>':'')+'<button class="btn danger full" style="margin-top:12px" onclick="logout()">خروج از حساب</button>';
 }
 
 </script>
